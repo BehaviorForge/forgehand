@@ -1,5 +1,5 @@
-name: Review
-run-name: Review PR ${{ github.event.number }} at ${{ github.event.pull_request.head.sha }}
+name: PR tests
+run-name: Test PR ${{ github.event.number }} at ${{ github.event.pull_request.head.sha }}
 
 # Only trusted base code runs on the runner. Candidate code stays in the
 # offline container, including package build hooks. The test job has no token permissions or caches.
@@ -21,7 +21,13 @@ jobs:
     timeout-minutes: 10
     # A fork, a different author or a different event sender always needs review.
     environment: ${{ github.event.pull_request.user.id == 8361624 && github.event.sender.id == 8361624 && github.event.pull_request.head.repo.id == github.event.repository.id && 'owner-ci' || 'code-review' }}
+    # A rejected deployment has no runner. Keep the report job idle too.
+    outputs:
+      started: ${{ steps.admitted.outputs.started }}
     steps:
+      - name: Record admission before fetching any code
+        id: admitted
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
       - name: Load only the trusted controller from the base commit
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -39,7 +45,7 @@ jobs:
 
   report:
     needs: test
-    if: always() && !cancelled() && needs.test.result != 'skipped' && github.repository == 'BehaviorForge/forgehand'
+    if: always() && !cancelled() && needs.test.outputs.started == 'true' && github.repository == 'BehaviorForge/forgehand'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:

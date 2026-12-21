@@ -69,8 +69,8 @@ class CliTest(unittest.TestCase):
 
         text = self.cli("inspect", str(self.root)).stdout
         self.assertEqual(text.splitlines(), [
-            "xcode      .xcworkspace",
             "xcode      .xcodeproj",
+            "xcode      .xcworkspace",
         ])
         for private_name in ("ClientA", "ClientB", "Decoy"):
             self.assertNotIn(private_name, text)

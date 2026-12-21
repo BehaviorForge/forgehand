@@ -134,6 +134,17 @@ For Xcode the report shows only the suffix, so project names stay out of logs.
 
 </details>
 
+## Xcode context (unreleased)
+
+Run `forgehand context ./ios --json` from a trusted development installation. It lists all top-level Xcode projects and workspaces, SwiftPM and CocoaPods marker files, familiar directories and documentation. Names may be private. Use `inspect` to report suffixes only.
+
+```sh
+forgehand context ./ios
+forgehand context . --platform ios --json
+```
+
+A root with `project.godot` uses Godot by default. Choose `--platform ios` to select the Xcode adapter or `--platform godot` to require Godot. A Swift package or Xcode container alone cannot confirm iOS support.
+
 ## Godot context (unreleased)
 
 Where does a game start? Which scripts are loaded globally? From a trusted installation of the development version, point the command at the directory containing `project.godot`.

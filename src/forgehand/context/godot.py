@@ -1,36 +1,14 @@
 """Read selected Godot declarations without resolving resources or running Godot."""
 
 import json
-import os
 from pathlib import Path
 import re
 import stat
 
+from .common import ContextError, documents, present, read_text
+
 MAX_BYTES = 1024 * 1024
 DIRECTORIES = ("scenes", "scripts", "resources", "addons", "tests", "tools", "locales")
-DOCUMENTS = ("AGENTS.md", "README.md", "COMMANDS.md")
-GUIDES = ("ARCHITECTURE.md", "GAME_DESIGN.md", "TESTING.md", "DECISIONS.md", "ROADMAP.md")
-
-
-class ContextError(Exception):
-    """A stable error code safe to include in a report."""
-
-
-def _read_project(path: Path) -> str:
-    if not stat.S_ISREG(path.lstat().st_mode):
-        raise ContextError("not_regular_project")
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-    fd = os.open(path, flags | getattr(os, "O_BINARY", 0))
-    with os.fdopen(fd, "rb") as stream:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise ContextError("not_regular_project")
-        data = stream.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise ContextError("project_too_large")
-    try:
-        return data.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        raise ContextError("invalid_project_encoding") from None
 
 
 def _string(raw: str) -> str | None:
@@ -98,29 +76,18 @@ def _declarations(text: str) -> dict:
             "autoloads": autoloads}
 
 
-def _present(path: Path, check) -> bool:
-    try:
-        return check(path.lstat().st_mode)
-    except OSError:
-        return False
-
-
 def context(root: Path) -> dict:
     try:
-        text = _read_project(root / "project.godot")
+        text = read_text(root / "project.godot", MAX_BYTES)
     except FileNotFoundError:
         raise ContextError("project_not_found") from None
     except OSError:
         raise ContextError("unreadable_project") from None
-    docs = [name for name in DOCUMENTS if _present(root / name, stat.S_ISREG)]
-    if _present(root / "docs", stat.S_ISDIR):
-        docs.extend(f"docs/{name}" for name in GUIDES
-                    if _present(root / "docs" / name, stat.S_ISREG))
     return {
         "engine": "godot",
         **_declarations(text),
-        "directories": [name for name in DIRECTORIES if _present(root / name, stat.S_ISDIR)],
-        "docs": docs,
+        "directories": [name for name in DIRECTORIES if present(root / name, stat.S_ISDIR)],
+        "docs": documents(root),
     }
 
 

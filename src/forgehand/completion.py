@@ -11,9 +11,19 @@ BASH = r"""_forgehand() {
             completion) choices='bash zsh --help' ;;
             inspect|context)
                 choices='--json --help'
-                if [[ $cur != -* ]]; then
+                if [[ ${COMP_WORDS[1]} == context ]]; then
+                    choices+=' --platform'
+                    if [[ ${COMP_WORDS[COMP_CWORD-1]} == --platform ]]; then
+                        choices='godot ios'
+                    fi
+                fi
+                if [[ $cur != -* && $choices != 'godot ios' ]]; then
                     for ((i=2; i<COMP_CWORD; i++)); do
-                        [[ ${COMP_WORDS[i]} == --json ]] || return 0
+                        case "${COMP_WORDS[i]}" in
+                            --platform) ((i+=1)) ;;
+                            --*) ;;
+                            *) return 0 ;;
+                        esac
                     done
                     while IFS= read -r candidate; do
                         COMPREPLY+=("$candidate/")
@@ -41,7 +51,9 @@ ZSH = r"""_forgehand() {
     (( CURRENT-- ))
     case $command in
         doctor) _arguments '--json[Print JSON]' '--help[Show help]' ;;
-        inspect|context) _arguments '--json[Print JSON]' '--help[Show help]' '1:directory:_directories' ;;
+        context) _arguments '--platform[Choose adapter]:platform:(godot ios)' \
+            '--json[Print JSON]' '--help[Show help]' '1:directory:_directories' ;;
+        inspect) _arguments '--json[Print JSON]' '--help[Show help]' '1:directory:_directories' ;;
         completion) _arguments '--help[Show help]' '1:shell:(bash zsh)' ;;
     esac
 }

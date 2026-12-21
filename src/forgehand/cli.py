@@ -51,7 +51,8 @@ def main(argv=None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     env = commands.add_parser("doctor", help="Check optional tools on PATH")
     project = commands.add_parser("inspect", help="Detect top-level project markers")
-    summary = commands.add_parser("context", help="Read selected Godot project declarations")
+    summary = commands.add_parser("context", help="Describe a Godot or Xcode project")
+    summary.add_argument("--platform", choices=("godot", "ios"), help="Select a context adapter")
     for probe in (project, summary):
         probe.add_argument("directory", type=Path, default=Path("."),
                            nargs="?", help="Project root (default: current directory)")
@@ -70,12 +71,12 @@ def main(argv=None) -> int:
         report.update(doctor())
     elif args.command == "context":
         try:
-            report.update(context(args.directory))
+            report.update(context(args.directory, args.platform))
         except ContextError as exc:
             if args.json:
                 print(json.dumps({**report, "error": str(exc)}))
             else:
-                print(f"ForgeHand: cannot read project.godot ({exc})", file=sys.stderr)
+                print(f"ForgeHand: {exc.message}", file=sys.stderr)
             return 1
     else:
         try:

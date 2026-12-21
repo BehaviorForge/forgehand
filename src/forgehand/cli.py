@@ -18,6 +18,8 @@ MARKERS = {
     "build.gradle.kts": "gradle",
     "settings.gradle": "gradle",
     "settings.gradle.kts": "gradle",
+    "gradlew": "gradle-wrapper",
+    "gradlew.bat": "gradle-wrapper",
     "Package.swift": "swift",
 }
 

@@ -1,4 +1,4 @@
-# Local artifacts and future releases
+# Releases
 
 The distribution and executable are both named `forgehand`. Source metadata in pyproject.toml sets the version. An installed version is independent of whether a public release exists.
 
@@ -34,3 +34,11 @@ python3 -m venv .try
 3. With explicit authorization, tag the tested revision, create a draft [GitHub Release](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases), attach wheel, source archive and SHA256SUMS, and verify downloads before publishing. No publishing token belongs in review CI.
 4. Users can pass a trusted wheel URL with a verified `#sha256=...` fragment directly to [pip](https://pip.pypa.io/en/stable/cli/pip_install/). [GitHub Packages](https://docs.github.com/en/packages/learn-github-packages/introduction-to-github-packages) has no native PyPI registry. A Release URL is a file URL, not a pip index.
 5. A Homebrew tap can pin released artifacts by checksum once the release location is stable.
+
+## Container publication
+
+Publishing a GitHub Release triggers [Release container](../.github/workflows/container.yml). A tag push or a draft alone does not publish an image. Use a reviewed commit on main, a tag vX.Y.Z matching pyproject.toml and an authorized maintainer account. A prerelease suffix such as -rc.1 is allowed. Release automation using the default Actions token may not trigger a second workflow.
+
+Native Linux runners build and smoke-test each architecture. Only the push steps receive registry credentials. Temporary platform tags include the run ID. The publish job creates a combined version tag and updates latest only when the release is the current stable release. Rerun a failed job for the same release after checking logs. Never move a published tag.
+
+On first publication set the GHCR package visibility to public and test anonymous pulls. Package visibility is separate from repository visibility. Inspect the manifest with `docker buildx imagetools inspect ghcr.io/behaviorforge/forgehand:latest`. See [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).

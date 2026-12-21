@@ -1,0 +1,25 @@
+#!/bin/sh
+# For Docker VMs that share HOME but cannot mount the project disk.
+# Mirror just the visible, non-symlink names inspected by ForgeHand 0.1.
+set -eu
+case "$#:${1-}" in
+    0:|1:--json) ;;
+    *) echo "Usage: inspect-docker [--json]" >&2; exit 2 ;;
+esac
+test -r . && test -x . || exit 1
+stage=$(mktemp -d "$HOME/.forgehand-markers.XXXXXXXX")
+trap 'rm -rf "$stage"' EXIT
+trap 'exit 1' HUP INT TERM
+for entry in ./*; do
+    if [ -L "$entry" ]; then
+        continue
+    elif [ -f "$entry" ]; then
+        : > "$stage/${entry#./}"
+    elif [ -d "$entry" ]; then
+        mkdir "$stage/${entry#./}"
+    fi
+done
+docker run --rm --pull=never --network=none --read-only --cap-drop=ALL \
+    --security-opt=no-new-privileges --user "$(id -u):$(id -g)" \
+    --mount "type=bind,src=$stage,dst=/work,readonly" \
+    forgehand:local inspect "$@"

@@ -4,6 +4,17 @@
 
 A small local CLI for developers and coding agents. Find tools on your PATH and identify a project's technology from its top-level filenames. Both commands work offline with Python 3.11+ and use only the standard library at runtime.
 
+## Run with Docker
+
+Build from this checkout, then inspect the current directory without installing Python on the host.
+
+```sh
+docker build -t forgehand:local .
+docker run --rm --network=none --read-only --mount "type=bind,src=$PWD,dst=/work,readonly" forgehand:local inspect --json
+```
+
+[Docker usage](docs/DOCKER.md) includes a shell shortcut and notes on host permissions. In Docker, doctor reports container tools.
+
 ## Install once on macOS or Linux
 
 With [pipx](https://pipx.pypa.io/) and Python 3.11+ on PATH, run the following from a trusted checkout. On macOS you can install pipx with `brew install pipx`.

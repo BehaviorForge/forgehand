@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+<title>ForgeHand — local project discovery for iOS, Android and Godot</title>
+<defs><pattern id="grid" patternUnits="userSpaceOnUse" width="24" height="24"><circle cx="2" cy="2" r="1.7" fill="#c6bda8"/></pattern></defs>
+<rect width="1280" height="640" fill="#f3eddf"/>
+<path d="M715 52H1220V588H715Z" fill="url(#grid)"/>
+<circle cx="965" cy="319" r="224" fill="#e9ddc7"/>
+<circle cx="965" cy="319" r="237" fill="none" stroke="#bcaf99" stroke-width="2" stroke-dasharray="4 10"/>
+<g transform="translate(682,48) scale(4.62)"><g stroke="#282c29" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(36 62 61)">
+      <path d="M56 47 Q56 78 54 108 Q62 112 69 108 L67 47" fill="#c88656" stroke-width="5"/>
+      <path d="M59 85 L65 82 M59 94 L65 91" stroke-width="3"/>
+      <path d="M26 26 L45 25 L49 29 L72 28 Q90 32 102 49 L75 45 L69 51 L48 52 L44 56 L26 55 Z" stroke-width="5" fill="#343a36"/>
+      <path d="M33 31 L33 49 M51 35 L65 34" stroke="#f3eddf" stroke-width="3"/>
+    </g>
+    <path d="M17 30 L25 34 M32 16 L34 24 M17 49 L24 47" stroke="#ae5029" stroke-width="5"/>
+  </g>
+</g>
+<g fill="#242c27" font-family="Avenir Next">
+<text x="82" y="100" fill="#a94722" font-size="26" font-weight="bold">BEHAVIORFORGE</text>
+<text x="76" y="212" font-size="111" font-weight="bold">ForgeHand</text>
+<text x="84" y="283" font-size="34" font-weight="500">A local CLI for iOS, Android and Godot</text>
+</g>
+<rect x="82" y="326" width="607" height="219" rx="22" fill="#202723"/>
+<g font-family="Menlo" font-size="26">
+<text x="114" y="376" fill="#ffac74" font-weight="bold">$</text>
+<text x="151" y="376" fill="#f8f2e7" font-weight="bold">forgehand inspect</text>
+<text x="114" y="419" fill="#f3eddf">xcode</text><text x="288" y="419" fill="#a8d7ba">.xcodeproj</text>
+<text x="114" y="460" fill="#f3eddf">gradle</text><text x="288" y="460" fill="#a8d7ba">build.gradle.kts</text>
+<text x="114" y="501" fill="#f3eddf">godot</text><text x="288" y="501" fill="#a8d7ba">project.godot</text>
+</g>
+</svg>

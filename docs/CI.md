@@ -18,3 +18,7 @@ The workflow uses pull_request_target so a PR cannot replace its own gate. This 
 Test a fork and an internal PR with harmless changes. Confirm that no test step starts before approval, the initiator cannot approve, a new push requires fresh review, stale heads fail and a current reviewed head passes. Keep a second authorized reviewer available for maintainer PRs. Never add a real secret to a test fixture.
 
 [GitHub environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) · [Event security](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target) · [Fork approval settings](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/approve-runs-from-forks)
+
+## Controller tests
+
+Run `python3 -I -m unittest discover -s tests -p test_review.py` from the checkout. The controller takes a decimal PR number and a reviewed full SHA. It needs Git and the prebuilt review image. Only the trusted base driver is passed to the container as shell code. Candidate files travel through stdin as a tar archive. A controller change takes effect on the next PR after merging, so validate the proposed controller in a disposable local workspace too.

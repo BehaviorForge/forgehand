@@ -1,88 +1,159 @@
-<img src="docs/forgehand.svg" width="84" alt="ForgeHand hammer">
+<div align="center">
+  <img src="docs/forgehand.svg" width="82" height="82" alt="">
+  <h1>ForgeHand</h1>
+  <p>Inspect an iOS, Android or Godot project before you run it.</p>
+  <p><a href="#install">Install</a> · <a href="#try-it">Try it</a> · <a href="#json-for-scripts-and-agents">JSON output</a> · <a href="https://github.com/BehaviorForge/forgehand/releases/latest">Latest release</a> · <a href="LICENSE">MIT</a></p>
+</div>
 
-# ForgeHand
+Just opened an unfamiliar checkout? Run `forgehand inspect` to see which project files are present, then `forgehand doctor` to see which tools your shell can find. Both commands work offline. Neither executes project code or starts the tools it finds.
 
-ForgeHand is a local CLI for **iOS, Android and Godot development**. Developers and coding agents can check for tools such as Xcode, ADB and Godot and identify project types without running project code.
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/cli-static.png">
+    <img src="docs/media/cli.gif" width="820" alt="ForgeHand finds Xcode and Godot on PATH, reports missing adb and Gradle, then lists three project markers as text and JSON.">
+  </picture>
+</p>
 
-Version 0.1.0 provides two offline commands, `doctor` and `inspect`, with optional JSON output. Both use the Python standard library. Build automation, UI capture and store delivery are on the [roadmap](docs/ROADMAP.md).
+<details>
+<summary>Read the demo as text</summary>
 
-## Homebrew
+This example uses ForgeHand 0.1.0 on macOS and a sample directory containing two empty files and an empty Xcode project directory. Tool availability will vary. The final command uses [jq](https://jqlang.org/) to display just the markers.
 
-Install the native command on macOS or Linux without cloning ForgeHand. The [BehaviorForge tap](https://github.com/BehaviorForge/homebrew-tap) supplies a verified release wheel and Homebrew manages Python.
+```console
+$ forgehand doctor
+Darwin · Python 3.14.7
+git          found
+godot        found
+xcodebuild   found
+adb          missing
+gradle       missing
+java         found
+node         found
+
+$ forgehand inspect
+xcode      .xcodeproj
+gradle     build.gradle.kts
+godot      project.godot
+
+$ forgehand inspect --json | jq .markers
+{
+  ".xcodeproj": "xcode",
+  "build.gradle.kts": "gradle",
+  "project.godot": "godot"
+}
+```
+
+</details>
+
+## Install
+
+Choose one method. Use a native install to check host tools such as Xcode.
+
+### Homebrew · macOS and Linux
 
 ```sh
 brew tap behaviorforge/tap
 brew install behaviorforge/tap/forgehand
-forgehand --version
-forgehand doctor
-forgehand inspect . --json
 ```
 
-To refresh the tap and upgrade the installed command, run
+To upgrade, run `brew update` followed by `brew upgrade behaviorforge/tap/forgehand`. The [tap](https://github.com/BehaviorForge/homebrew-tap) supplies a verified release wheel and Homebrew manages Python.
 
-```sh
-brew update
-brew upgrade behaviorforge/tap/forgehand
-```
-
-## Docker
-
-Run the Linux image on amd64 or arm64. Use the native CLI to check host tools such as Xcode.
+<details>
+<summary>Docker · Linux containers on amd64 and arm64</summary>
 
 ```sh
 docker run --rm ghcr.io/behaviorforge/forgehand:latest --version
-docker run --rm --network=none --read-only --mount "type=bind,src=$PWD,dst=/work,readonly" ghcr.io/behaviorforge/forgehand:latest inspect --json
+docker run --rm --network=none --read-only \
+  --mount "type=bind,src=$PWD,dst=/work,readonly" \
+  ghcr.io/behaviorforge/forgehand:latest inspect --json
 ```
 
-[Docker usage](docs/DOCKER.md) covers image updates, local builds, external drives and permissions.
+The mount exposes the current directory to the container for reading. Inside Docker, `doctor` reports the container's tools. See [Docker usage](docs/DOCKER.md) for updates, local builds and external drives.
 
-## pipx
+</details>
 
-Install the [release wheel](https://github.com/BehaviorForge/forgehand/releases) directly with [pipx](https://pipx.pypa.io/) and Python 3.11+. No checkout is required.
+<details>
+<summary>pipx · Python 3.11 or later</summary>
+
+Install a [release wheel](https://github.com/BehaviorForge/forgehand/releases) directly with [pipx](https://pipx.pypa.io/).
 
 ```sh
 pipx install https://github.com/BehaviorForge/forgehand/releases/download/v0.1.0/forgehand-0.1.0-py3-none-any.whl
 pipx ensurepath
 ```
 
-Open a new terminal and run `forgehand doctor`. Choose one installation method to avoid duplicate commands on PATH.
+Open a new terminal to use `forgehand`. For an offline install, use a [verified local wheel](docs/RELEASES.md).
 
-## Try it in a temporary environment
+</details>
 
-From a trusted checkout on macOS or Linux, create a private environment.
+<details>
+<summary>From a trusted checkout · virtual environment</summary>
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install .
-source .venv/bin/activate
-forgehand --version
-forgehand doctor
-forgehand inspect .
-forgehand inspect ../another-project --json
+.venv/bin/forgehand --version
 ```
 
-On Windows use `.venv\Scripts\python.exe -m pip install .` and `.venv\Scripts\forgehand.exe`. Installing from source may download build tools. For an offline install use a [local wheel](docs/RELEASES.md). No public package is required. Avoid installing an unverified namesake from a registry.
+On Windows use `.venv\Scripts\python.exe -m pip install .` and `.venv\Scripts\forgehand.exe`. Installing from source may download build tools. Both CLI commands use only the Python standard library at runtime.
 
-## What it tells you
+</details>
 
-`doctor` checks for git, godot, xcodebuild, adb, gradle, java and node without starting them. A match means executable discovery succeeded. SDK readiness, signing and tool versions are outside this check. Missing optional tools do not fail the command.
+## Try it
 
-`inspect [directory]` looks for known files for Godot, Python, Swift, Node, Gradle and Maven plus Xcode project and workspace directories. It skips nested entries and child symlinks. It reports suffixes for Xcode to avoid returning project names. It does not read manifests or evaluate project code.
+Run these commands from a project directory.
 
-For a directory containing only a Godot project marker, `forgehand inspect --json` prints
+```sh
+forgehand --version
+forgehand inspect .
+forgehand doctor
+forgehand inspect . --json
+```
+
+| Command | What it checks | What the result means |
+| --- | --- | --- |
+| `inspect [directory]` | Top-level filenames and Xcode directory suffixes | A marker suggests a project type. For example, a Gradle file alone cannot establish Android support. |
+| `doctor` | `git`, `godot`, `xcodebuild`, `adb`, `gradle`, `java` and `node` on PATH | An executable is discoverable. Its version, SDK configuration and signing setup are unchecked. |
+
+If the app lives in a subdirectory, point directly to it with `forgehand inspect ./apps/game`. The scan skips child symlinks and never descends into folders or reads manifest contents.
+
+<details>
+<summary>Supported project markers</summary>
+
+| Type | Files or directories |
+| --- | --- |
+| Xcode | Directories ending in `.xcodeproj` or `.xcworkspace` |
+| Gradle | `build.gradle`, `build.gradle.kts`, `settings.gradle`, `settings.gradle.kts` |
+| Godot | `project.godot` |
+| Swift | `Package.swift` |
+| Python | `pyproject.toml` |
+| Node | `package.json` |
+| Maven | `pom.xml` |
+
+For Xcode the report shows only the suffix, so project names stay out of logs.
+
+</details>
+
+## JSON for scripts and agents
+
+Both commands accept `--json`. A directory containing only `project.godot` produces this report with `forgehand inspect --json`.
 
 ```json
 {"schema_version": 1, "command": "inspect", "markers": {"project.godot": "godot"}}
 ```
 
-With `--json` a valid invocation emits one object on stdout. Exit 0 includes an empty result. An unreadable root returns 1 and error code `unreadable_directory`. Usage errors return 2 with argparse diagnostics on stderr. Consumers should check the schema version and ignore unknown fields.
+Check the exit code before parsing stdout. For JSON responses, check `schema_version` and ignore unknown fields.
 
-## Project
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Success, including empty markers or missing optional tools |
+| `1` | The requested directory could not be read. JSON includes `"error": "unreadable_directory"`. |
+| `2` | Invalid arguments. The CLI writes usage information to stderr. |
 
-[Integrations](docs/INTEGRATIONS.md) · [Architecture](docs/ARCHITECTURE.md) · [Milestones](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Review CI](docs/CI.md) · [Releases](docs/RELEASES.md)
+## Contribute
 
-This prototype has no build, credential, upload or mutation commands. Shell completion is planned.
+Start with a [good first issue](https://github.com/BehaviorForge/forgehand/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) or [describe your workflow](https://github.com/BehaviorForge/forgehand/issues/new/choose). See [Contributing](CONTRIBUTING.md) for local tests and the [review process](docs/CI.md) for pull requests.
 
-## License
+Version 0.1.0 focuses on read-only discovery. Build automation, UI capture and store delivery are on the [roadmap](docs/ROADMAP.md).
 
-[MIT](LICENSE) © 2026 Igor P and ForgeHand contributors.
+[Architecture](docs/ARCHITECTURE.md) · [Integrations](docs/INTEGRATIONS.md) · [Security](SECURITY.md) · [Releases](docs/RELEASES.md) · [MIT license](LICENSE)

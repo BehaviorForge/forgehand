@@ -145,6 +145,12 @@ forgehand context . --platform ios --json
 
 A root with `project.godot` uses Godot by default. Choose `--platform ios` to select the Xcode adapter or `--platform godot` to require Godot. A Swift package or Xcode container alone cannot confirm iOS support.
 
+### Xcode views
+
+- `forgehand context ./ios --modules` lists targets by project with local target dependencies and per-configuration Swift and iOS versions. Only literal target settings are reported. Missing, inherited and computed versions stay unknown.
+
+Each view selects Xcode and accepts `--json`. A partial report includes `warnings` for unreadable or unsupported metadata. Review the warnings before treating an empty list as evidence.
+
 ## Godot context (unreleased)
 
 Where does a game start? Which scripts are loaded globally? From a trusted installation of the development version, point the command at the directory containing `project.godot`.

@@ -10,6 +10,10 @@ The console entry point and `python -m forgehand` share `forgehand.cli.main`. ar
 
 `context` preserves Godot schema 1 when a root contains `project.godot`. Otherwise it checks for Xcode containers or dependency markers. Explicit `--platform godot` and `--platform ios` bypass automatic selection. Paths are relative to the selected root. The Xcode adapter uses `engine: "xcode"` and sorted `projects` and `workspaces` arrays. More than 64 containers returns `too_many_projects`. The basic report lists `dependency_files`, `directories` and `docs` without executing or parsing manifests.
 
+### Xcode modules
+
+`--modules` reads each discovered project’s OpenStep `project.pbxproj`. It follows object identifiers inside the file only. The reader limits nesting, targets and configuration counts and skips unsupported projects with a warning. The `modules` object keys target lists by project path. Each target has a name, product type, local `depends_on` names and target-level configurations. Build scripts, signing values, arbitrary settings and external references are excluded. Results are declarations. No build settings are expanded.
+
 ## Godot context
 
 `context [directory]` opts into reading one settings file. Schema 1 distinguishes declarations from filesystem observations.

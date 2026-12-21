@@ -6,6 +6,8 @@ import sys
 import tempfile
 import unittest
 
+from xcode_fixture import PROJECT
+
 
 class XcodeTests(unittest.TestCase):
     def setUp(self):
@@ -67,3 +69,31 @@ class XcodeTests(unittest.TestCase):
         self.assertEqual(data["workspaces"], [])
         self.assertEqual(data["projects"], [self.project.name])
         self.assertEqual(data["dependency_files"], [])
+
+    def test_modules(self):
+        (self.project / "project.pbxproj").write_text(PROJECT)
+        data = self.report("--modules")
+        self.assertNotIn("private", json.dumps(data).lower())
+        self.assertEqual(data["warnings"], [])
+        app, core, tests = data["modules"][self.project.name]
+        self.assertEqual(app, {
+            "name": "Demo App", "type": "application", "depends_on": ["Core"],
+            "configurations": [{"name": "Debug", "ios": "17.0", "swift": "5.0"}],
+        })
+        self.assertEqual(core["type"], "framework")
+        self.assertEqual(tests["type"], "unit-tests")
+        self.assertIn("Demo App (application) -> Core", self.cli("context", "--modules"))
+        self.assertNotIn("modules", self.report())
+
+    def test_bad_metadata_keeps_other_projects(self):
+        other = self.root / "Other.xcodeproj"
+        other.mkdir()
+        (other / "project.pbxproj").write_text(PROJECT.replace("17.0", '"$(inherited)"'))
+        for malformed in ("{" * 100, "{ objects = {}; }", "private" * 600000):
+            (self.project / "project.pbxproj").write_text(malformed)
+            report = self.report("--modules")
+            self.assertEqual(len(report["warnings"]), 1)
+            self.assertIsNone(report["modules"][other.name][0]["configurations"][0]["ios"])
+            self.assertNotIn("private", json.dumps(report))
+        self.assertEqual(self.report("--modules", "--platform", "godot", status=1)["error"],
+                         "unsupported_view")

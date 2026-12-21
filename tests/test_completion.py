@@ -35,6 +35,9 @@ check() {
     [[ ${#COMPREPLY[@]} == 1 && ${COMPREPLY[0]} == "$expected" ]] || exit 1
 }
 check inspect ins
+check context cont
+check --json context --j
+check 'My App/' context My
 check --json doctor --j
 check zsh completion z
 check 'My App/' inspect --json My

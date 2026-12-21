@@ -134,6 +134,35 @@ For Xcode the report shows only the suffix, so project names stay out of logs.
 
 </details>
 
+## Godot context (unreleased)
+
+Where does a game start? Which scripts are loaded globally? From a trusted installation of the development version, point the command at the directory containing `project.godot`.
+
+```sh
+forgehand context ./game
+forgehand context ./game --json
+```
+
+For example, a small game might report the following.
+
+```json
+{
+  "schema_version": 1,
+  "command": "context",
+  "engine": "godot",
+  "project_name": "Lantern",
+  "godot_version_hint": "4.4",
+  "main_scene": "res://scenes/start.tscn",
+  "autoloads": {"Audio": "res://scripts/audio.gd"},
+  "directories": ["scenes", "scripts"],
+  "docs": ["README.md", "docs/TESTING.md"]
+}
+```
+
+Omit the directory to use the current one. The command reads selected declarations from a UTF-8 `project.godot` up to 1 MiB and checks a fixed list of paths. It never follows scene references or reads the listed documents. Review names and resource paths before sharing the report. Use `inspect` for filename-only discovery.
+
+[Fields, limitations and errors](docs/ARCHITECTURE.md#godot-context)
+
 ## Shell completion (unreleased)
 
 From a trusted installation of the development version, run the line for your shell in the current terminal. In zsh, initialize completion with `autoload -Uz compinit && compinit` first if needed.
@@ -143,11 +172,11 @@ source <(forgehand completion zsh)   # zsh
 source <(forgehand completion bash)  # Bash
 ```
 
-Try typing `forgehand ins` and pressing Tab, then try `forgehand inspect --j`. The scripts also suggest directories for `inspect`. Completion runs inside the shell without starting ForgeHand or executing project code. No startup files are modified.
+Try typing `forgehand ins` and pressing Tab, then try `forgehand inspect --j`. The scripts also suggest directories for `inspect` and `context`. Completion runs inside the shell without starting ForgeHand or executing project code. No startup files are modified.
 
 ## JSON for scripts and agents
 
-`doctor` and `inspect` accept `--json`. A directory containing only `project.godot` produces this report with `forgehand inspect --json`.
+`doctor`, `inspect` and `context` accept `--json`. A directory containing only `project.godot` produces this report with `forgehand inspect --json`.
 
 ```json
 {"schema_version": 1, "command": "inspect", "markers": {"project.godot": "godot"}}
@@ -158,7 +187,7 @@ Check the exit code before parsing stdout. For JSON responses, check `schema_ver
 | Exit code | Meaning |
 | --- | --- |
 | `0` | Success, including empty markers or missing optional tools |
-| `1` | The requested directory could not be read. JSON includes `"error": "unreadable_directory"`. |
+| `1` | `inspect` reports `unreadable_directory`. For `context`, check the [project error code](docs/ARCHITECTURE.md#godot-context). |
 | `2` | Invalid arguments. The CLI writes usage information to stderr. |
 
 ## Contribute

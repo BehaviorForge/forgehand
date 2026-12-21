@@ -1,0 +1,82 @@
+"""Read-only discovery. Never invoke a discovered tool or load project files."""
+
+import argparse
+import json
+import platform
+import shutil
+import sys
+from importlib.metadata import version
+from pathlib import Path
+
+TOOLS = ("git", "godot", "xcodebuild", "adb", "gradle", "java", "node")
+MARKERS = {
+    "pyproject.toml": "python",
+    "project.godot": "godot",
+    "package.json": "node",
+    "pom.xml": "maven",
+    "build.gradle": "gradle",
+    "build.gradle.kts": "gradle",
+    "settings.gradle": "gradle",
+    "settings.gradle.kts": "gradle",
+    "Package.swift": "swift",
+}
+
+
+def doctor() -> dict:
+    return {
+        "os": platform.system(),
+        "python": platform.python_version(),
+        "tools": {name: shutil.which(name) is not None for name in TOOLS},
+    }
+
+
+def inspect(root: Path) -> dict:
+    markers = {}
+    for entry in root.iterdir():
+        if entry.is_symlink():
+            continue
+        if entry.name in MARKERS and entry.is_file():
+            markers[entry.name] = MARKERS[entry.name]
+        elif entry.suffix in (".xcodeproj", ".xcworkspace") and entry.is_dir():
+            markers[entry.suffix] = "xcode"
+    return {"markers": dict(sorted(markers.items()))}
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(prog="forgehand", description=__doc__)
+    parser.add_argument("--version", action="version", version=f"ForgeHand {version('forgehand')}")
+    commands = parser.add_subparsers(dest="command", required=True)
+    env = commands.add_parser("doctor", help="Check optional tools on PATH")
+    project = commands.add_parser("inspect", help="Detect top-level project markers")
+    project.add_argument("directory", type=Path, default=Path("."),
+                         nargs="?", help="Project root (default: current directory)")
+    for subcommand in (env, project):
+        subcommand.add_argument("--json", action="store_true", help="Print a JSON report")
+
+    args = parser.parse_args(argv)
+    report = {"schema_version": 1, "command": args.command}
+    if args.command == "doctor":
+        report.update(doctor())
+    else:
+        try:
+            report.update(inspect(args.directory))
+        except OSError:
+            report["error"] = "unreadable_directory"
+            if args.json:
+                print(json.dumps(report))
+            else:
+                print("ForgeHand: cannot read directory", file=sys.stderr)
+            return 1
+
+    if args.json:
+        print(json.dumps(report))
+    elif args.command == "doctor":
+        print(f"{report['os']} · Python {report['python']}")
+        for name, found in report["tools"].items():
+            print(f"{name:12} {'found' if found else 'missing'}")
+    elif report["markers"]:
+        for marker, kind in report["markers"].items():
+            print(f"{kind:10} {marker}")
+    else:
+        print("No recognized project markers at this level.")
+    return 0

@@ -1,0 +1,30 @@
+# Install this file and ci/ in a separate, maintainer-only review project.
+spec:
+  inputs:
+    host:
+      options: [github, gitlab]
+      default: github
+    request:
+      type: string
+      regex: '^[1-9][0-9]{0,8}$'
+      default: '1'
+    reviewed_sha:
+      type: string
+      regex: '^[0-9a-f]{40}$'
+      default: '0000000000000000000000000000000000000000'
+---
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+    - when: never
+
+review:
+  tags: [forgehand-review]
+  timeout: 10m
+  when: manual
+  allow_failure: false
+  manual_confirmation: 'Run isolated tests for $[[ inputs.host ]] request $[[ inputs.request ]] at $[[ inputs.reviewed_sha ]]?'
+  environment:
+    name: code-review
+  script:
+    - sh ci/review.sh '$[[ inputs.host ]]' '$[[ inputs.request ]]' '$[[ inputs.reviewed_sha ]]'

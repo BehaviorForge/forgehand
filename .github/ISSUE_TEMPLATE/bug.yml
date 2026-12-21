@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a reproducible ForgeHand failure
+body:
+  - type: markdown
+    attributes:
+      value: Remove tokens, signing data, private paths and identifiers. Report security issues privately.
+  - type: textarea
+    id: environment
+    attributes:
+      label: ForgeHand version, Python version and OS
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal steps and sanitized output
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true

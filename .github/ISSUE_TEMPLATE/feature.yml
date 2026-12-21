@@ -1,0 +1,19 @@
+name: Feature request
+description: Describe a workflow that could be easier
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do today?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Smallest useful change and how to verify it
+    validations:
+      required: true
+  - type: textarea
+    id: access
+    attributes:
+      label: Files, network access or permissions involved

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>ForgeHand — a smith’s hammer and a spark</title>
+  <rect x="3" y="3" width="122" height="122" rx="29" fill="#f3eddf"/>
+  <g stroke="#282c29" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(36 62 61)">
+      <path d="M56 47 Q56 78 54 108 Q62 112 69 108 L67 47" fill="#c88656" stroke-width="5"/>
+      <path d="M59 85 L65 82 M59 94 L65 91" stroke-width="3"/>
+      <path d="M26 26 L45 25 L49 29 L72 28 Q90 32 102 49 L75 45 L69 51 L48 52 L44 56 L26 55 Z" stroke-width="5" fill="#343a36"/>
+      <path d="M33 31 L33 49 M51 35 L65 34" stroke="#f3eddf" stroke-width="3"/>
+    </g>
+    <path d="M17 30 L25 34 M32 16 L34 24 M17 49 L24 47" stroke="#ae5029" stroke-width="5"/>
+  </g>
+</svg>

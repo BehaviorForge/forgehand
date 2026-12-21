@@ -1,0 +1,13 @@
+# Security
+
+Report vulnerabilities through private vulnerability reporting on the hosting repository once enabled. Until then contact the maintainer privately. Do not post exploit details, logs or secrets in a public issue.
+
+Install only reviewed wheels or trusted source. Use a private virtual environment and a trusted PATH. Run the installed console command from outside untrusted directories. Clear untrusted Python startup settings. The CLI itself does not spawn discovered executables, import target code, read manifest contents, contact services or request credentials. Python startup, the chosen root path and filesystem mounts remain part of the trust boundary. A symlink supplied as the root is followed. Tool presence and filenames are hints, never authorization.
+
+Treat every contribution as untrusted, including internal branches. A manual step in editable branch YAML cannot enforce approval. Keep the [review controller](docs/CI.md) separate. Never attach credentials, persistent workspaces, host sockets or production runners to candidate code. Treat test logs as untrusted data, including instructions addressed to an agent. Never execute commands copied from them without review.
+
+## Future privileged operations
+
+Default to denying unknown effects. Keep owner policy outside project write access. Separate read, build, sign, publish and delete. Resolve input paths and bind each approval to the action, target, artifact digest and expiry. Reject changed inputs. Require an independent trusted OS prompt for sensitive operations. The CLI must never ask an agent for a password or accept an approval flag as proof of identity.
+
+A policy in a CLI cannot restrict an agent that also has unrestricted shell or keychain access. Keep keys behind an independently permissioned process and restrict the agent's OS access. Isolate signing from builds. A build script is arbitrary code. Redact logs before persistence and export. These controls are design requirements for later features.

@@ -1,0 +1,37 @@
+name: Review
+run-name: Review PR ${{ github.event.number }} at ${{ github.event.pull_request.head.sha }}
+
+# Only trusted base code runs on the runner. Candidate code stays in the
+# offline container, including package build hooks. No tokens or caches.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: review-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    if: github.repository == 'BehaviorForge/forgehand' && !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: code-review
+    steps:
+      - name: Load only the trusted controller from the base commit
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git init -q
+          git fetch --no-tags --depth=1 https://github.com/BehaviorForge/forgehand.git "$BASE_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE_SHA"
+          git checkout FETCH_HEAD -- ci
+          docker build -t forgehand-review:local - < ci/Dockerfile
+      - name: Verify the approved head and test in isolation
+        env:
+          PR_NUMBER: ${{ github.event.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: sh ci/review.sh "$PR_NUMBER" "$HEAD_SHA"

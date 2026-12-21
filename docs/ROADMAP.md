@@ -22,3 +22,5 @@ Use By Your Map as an opt-in fixture outside this repository. Compare a manual r
 ## Packaging track
 
 Start with local wheels. After a successful review on a clean machine, publish checksummed wheels and source archives only on an explicit release decision. Add a Homebrew tap after a stable download URL exists. Keep packaging separate from running untrusted contributions.
+
+[Integration boundaries](INTEGRATIONS.md) cover the separate screenshot editor and the proposed mobile dashboard.

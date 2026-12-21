@@ -1,26 +1,20 @@
-# Review gate
+# GitHub review gate
 
-The source repository accepts public GitHub PRs or GitLab MRs, including forks. Both use the same manual gate. The trusted controller is a separate GitLab project. There is no automatic PR execution or webhook. Approval means a maintainer reviewed the exact head and pressed the protected manual job. This does not query host review state.
+[Review](../.github/workflows/review.yml) runs for non-draft pull requests into main, including same-repository branches and forks. A new head cancels the previous run. A pending job is expected. Review the diff, compare the full SHA in the run title with the PR and approve the **code-review** environment deployment. This approval is separate from approving a code review.
 
-## One-time setup
+## Repository settings
 
-1. Disable GitHub Actions or GitLab CI in the contribution repository before accepting pushes. Never run fork pipelines in the parent. Do not put secrets or runners in this repository. A fork owner controls their own infrastructure.
-2. In a separate maintainer-only GitLab project (18.1+), install reviewed copies of `.gitlab-ci.yml` and `ci/`. Set the public source URLs in `ci/review.sh` to the canonical repositories. BehaviorForge/forgehand is an assumed path. Update the controller only through separate trusted review. Do not mirror proposed CI changes automatically.
-3. Protect the controller default branch. Block direct pushes. Disable pipeline variable overrides and restrict membership to trusted maintainers. Protect environment `code-review` for authorized reviewers where supported. If your tier lacks environment protection, enforce maintainer-only access to the entire controller. Do not grant contributors controller access. Do not configure group or project secrets. Restrict CI job token permissions.
-4. Use a protected, locked, disposable Linux shell runner tagged `forgehand-review`, dedicated to the controller, with current Git and Docker. Set time, log and disk limits and discard the VM after each job. Docker access is privileged. Never use a developer laptop as a shared runner. Prebuild the trusted image on the runner before accepting jobs.
+- Require pull requests for main. Block force pushes and deletion. Dismiss stale reviews. Require resolution of review conversations.
+- Under Actions, allow local actions only, restrict the default token to read, disable approving pull requests and require approval for all external contributors. Keep repository and organization secrets, write access and self-hosted runners away from contributors. Same-repository writers can add workflows on other branches. Give untrusted contributors fork access only.
+- Create the code-review environment **before** enabling contributions. Allow protected branches only, require trusted reviewers and prevent self-review. Disable administrator bypass where available. Never put secrets in this environment. With a single reviewer, that person's own runs need an additional independent reviewer. A missing environment can be auto-created without rules. Check settings after migrations.
+- Approvals cover the tested head only. Check the current SHA and result before merge. The workflow runs in the base context and does not post a required head status. Do not equate merge eligibility with a successful test.
 
-```sh
-docker build -t forgehand-review:local - < ci/Dockerfile
-```
+## Trust boundary
 
-## Review one request
+The workflow uses pull_request_target so a PR cannot replace its own gate. This event normally has privileged context. Keep permissions empty. Never check out a candidate on the host, interpolate PR text into shell scripts, restore caches, consume PR artifacts, use deployment credentials or add publishing steps here. Only the base commit's ci directory is checked out. The Docker image is built from its trusted Dockerfile. The runner fetches the public PR ref without credentials, compares the full SHA and streams an archive into a disposable container. The build, installation and tests run without networking, CI variables, host mounts or a Docker socket. Logs and results are untrusted. Container isolation reduces risk but is not a VM boundary.
 
-Review the complete diff, including build scripts. In the controller choose **New pipeline** on the protected default branch. Set host, request number and reviewed_sha (full lowercase SHA). Open the blocking manual job, verify the confirmation and approve. No candidate code runs at pipeline creation. The placeholder zero SHA fails closed.
+## Validation
 
-The trusted script fetches the public head ref and fails before testing if it moved. It streams the Git archive into a fresh unprivileged container with no network, host mounts, CI variables or Docker socket. Only the trusted test driver comes from the controller. Candidate builds and tests can lie or print hostile output. Review the diff independently. Submodules and LFS objects are outside this prototype. Test results apply only to the head, not a synthetic merge. Check the SHA again before merging.
+Test a fork and an internal PR with harmless changes. Confirm that no test step starts before approval, the initiator cannot approve, a new push requires fresh review, stale heads fail and a current reviewed head passes. Keep a second authorized reviewer available for maintainer PRs. Never add a real secret to a test fixture.
 
-## Before enabling contributions
-
-Validate YAML in the target GitLab instance. Exercise internal and fork requests with harmless fixtures. Check that pushes start no jobs, unauthorized users cannot start or retry a job, a moved head fails and a reviewed head passes. Verify the container cannot see a dummy CI marker or reach the network. Restrict retries to reviewed, still-current heads. Do not place secrets in test fixtures.
-
-References: [GitLab inputs](https://docs.gitlab.com/ci/inputs/), [manual job protection](https://docs.gitlab.com/ci/jobs/job_control/), [fork risks](https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/), [job tokens](https://docs.gitlab.com/ci/jobs/ci_job_token/), [GitHub PR refs](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/checking-out-pull-requests-locally).
+[GitHub environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) · [Event security](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target) · [Fork approval settings](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/approve-runs-from-forks)

@@ -1,10 +1,10 @@
 # Security
 
-Report vulnerabilities through private vulnerability reporting on the hosting repository once enabled. Until then contact the maintainer privately. Do not post exploit details, logs or secrets in a public issue.
+Report vulnerabilities via [private reporting](https://github.com/BehaviorForge/forgehand/security/advisories/new). Do not post exploit details, logs or secrets in a public issue.
 
 Install only reviewed wheels or trusted source. Use a private virtual environment and a trusted PATH. Run the installed console command from outside untrusted directories. Clear untrusted Python startup settings. The CLI itself does not spawn discovered executables, import target code, read manifest contents, contact services or request credentials. Python startup, the chosen root path and filesystem mounts remain part of the trust boundary. A symlink supplied as the root is followed. Tool presence and filenames are hints, never authorization.
 
-Treat every contribution as untrusted, including internal branches. A manual step in editable branch YAML cannot enforce approval. Keep the [review controller](docs/CI.md) separate. Never attach credentials, persistent workspaces, host sockets or production runners to candidate code. Treat test logs as untrusted data, including instructions addressed to an agent. Never execute commands copied from them without review.
+Treat every contribution as untrusted, including internal branches. A manual step in editable branch YAML cannot enforce approval. Load the [review controller](docs/CI.md) only from the trusted base commit. Never attach credentials, persistent workspaces, host sockets or production runners to candidate code. Treat test logs as untrusted data, including instructions addressed to an agent. Never execute commands copied from them without review.
 
 ## Future privileged operations
 

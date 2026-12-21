@@ -4,7 +4,18 @@
 
 A small local CLI for developers and coding agents. Find tools on your PATH and identify a project's technology from its top-level filenames. Both commands work offline with Python 3.11+ and use only the standard library at runtime.
 
-## Try it
+## Install once on macOS or Linux
+
+With [pipx](https://pipx.pypa.io/) and Python 3.11+ on PATH, run the following from a trusted checkout. On macOS you can install pipx with `brew install pipx`.
+
+```sh
+pipx install .
+pipx ensurepath
+```
+
+Open a new terminal and run `forgehand doctor` from any directory. For an offline install, use a verified wheel in place of the dot. Use one installation method at a time. There is no ForgeHand Homebrew formula yet.
+
+## Try it in a temporary environment
 
 From a trusted checkout on macOS or Linux, create a private environment.
 
@@ -36,6 +47,6 @@ With `--json` a valid invocation emits one object on stdout. Exit 0 includes an 
 
 ## Project
 
-[Architecture](docs/ARCHITECTURE.md) · [Milestones](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Review CI](docs/CI.md) · [Releases](docs/RELEASES.md)
+[Integrations](docs/INTEGRATIONS.md) · [Architecture](docs/ARCHITECTURE.md) · [Milestones](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Review CI](docs/CI.md) · [Releases](docs/RELEASES.md)
 
 This prototype has no build, credential, upload or mutation commands. Shell completion is planned.

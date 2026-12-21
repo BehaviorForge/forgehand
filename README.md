@@ -134,9 +134,20 @@ For Xcode the report shows only the suffix, so project names stay out of logs.
 
 </details>
 
+## Shell completion (unreleased)
+
+From a trusted installation of the development version, run the line for your shell in the current terminal. In zsh, initialize completion with `autoload -Uz compinit && compinit` first if needed.
+
+```sh
+source <(forgehand completion zsh)   # zsh
+source <(forgehand completion bash)  # Bash
+```
+
+Try typing `forgehand ins` and pressing Tab, then try `forgehand inspect --j`. The scripts also suggest directories for `inspect`. Completion runs inside the shell without starting ForgeHand or executing project code. No startup files are modified.
+
 ## JSON for scripts and agents
 
-Both commands accept `--json`. A directory containing only `project.godot` produces this report with `forgehand inspect --json`.
+`doctor` and `inspect` accept `--json`. A directory containing only `project.godot` produces this report with `forgehand inspect --json`.
 
 ```json
 {"schema_version": 1, "command": "inspect", "markers": {"project.godot": "godot"}}

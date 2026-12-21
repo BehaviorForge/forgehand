@@ -8,6 +8,8 @@ import sys
 from importlib.metadata import version
 from pathlib import Path
 
+from .completion import SCRIPTS
+
 TOOLS = ("git", "godot", "xcodebuild", "adb", "gradle", "java", "node")
 MARKERS = {
     "pyproject.toml": "python",
@@ -50,10 +52,16 @@ def main(argv=None) -> int:
     project = commands.add_parser("inspect", help="Detect top-level project markers")
     project.add_argument("directory", type=Path, default=Path("."),
                          nargs="?", help="Project root (default: current directory)")
+    completion = commands.add_parser("completion", help="Print a shell completion script")
+    completion.add_argument("shell", choices=tuple(SCRIPTS))
     for subcommand in (env, project):
         subcommand.add_argument("--json", action="store_true", help="Print a JSON report")
 
     args = parser.parse_args(argv)
+    if args.command == "completion":
+        print(SCRIPTS[args.shell])
+        return 0
+
     report = {"schema_version": 1, "command": args.command}
     if args.command == "doctor":
         report.update(doctor())

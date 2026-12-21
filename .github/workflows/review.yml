@@ -44,6 +44,7 @@ jobs:
     timeout-minutes: 3
     permissions:
       pull-requests: read
+      issues: read
       statuses: write
     steps:
       - name: Report the tested SHA without downloading candidate files
@@ -57,7 +58,11 @@ jobs:
           set -euo pipefail
           repo="repos/$GITHUB_REPOSITORY"
           state=failure
-          if [[ "$RESULT" == success ]]; then
+          issues=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json closingIssuesReferences \
+            --jq '[.closingIssuesReferences[] | select(.repository.name == "forgehand" and .repository.owner.login == "BehaviorForge")] | length')
+          if [[ "$issues" == 0 ]]; then
+            echo "Link a ForgeHand issue with Closes #123 and rerun the report job."
+          elif [[ "$RESULT" == success ]]; then
             if [[ "$OWNER_PR" == true ]]; then
               state=success
             else

@@ -150,6 +150,10 @@ Check the exit code before parsing stdout. For JSON responses, check `schema_ver
 | `1` | The requested directory could not be read. JSON includes `"error": "unreadable_directory"`. |
 | `2` | Invalid arguments. The CLI writes usage information to stderr. |
 
+A runnable Python caller that passes paths safely (including spaces), sets a timeout, checks the schema version, and distinguishes empty results from failures is in [`examples/inspect_from_python.py`](examples/inspect_from_python.py). It checks the process exit code before parsing stdout and never prints the supplied directory path.
+
+For a manual check, create two temporary directories: one containing an empty `project.godot` file and one containing no recognized marker files. Run `python examples/inspect_from_python.py <directory>` for each; the first reports `godot`, while the second reports a valid empty result. Pass a nonexistent child path to exercise `unreadable_directory`. To exercise a non-JSON usage error, set `FORGEHAND_BIN` to a test executable that exits with status 2 and writes a plain usage message to stderr; the caller should report a usage error without attempting to parse that message as JSON.
+
 ## Contribute
 
 Start with a [good first issue](https://github.com/BehaviorForge/forgehand/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) or [describe your workflow](https://github.com/BehaviorForge/forgehand/issues/new/choose). See [Contributing](CONTRIBUTING.md) for local tests and the [review process](docs/CI.md) for pull requests.

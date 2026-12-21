@@ -6,6 +6,18 @@ The console entry point and `python -m forgehand` share `forgehand.cli.main`. ar
 
 `doctor` uses executable lookup. `inspect` visits one directory level and compares entries with a fixed set of markers. Both deliberately give bounded output without paths or arbitrary filenames. An empty marker set means unknown. A Gradle file alone cannot prove Android support. No claim about application architecture follows from a filename.
 
+## Godot context
+
+`context [directory]` opts into reading one settings file. Schema 1 distinguishes declarations from filesystem observations.
+
+- `engine` is `godot` based on the filename. The reader accepts a small subset of single-line assignments. It does not validate the full Godot format.
+- `project_name` and `main_scene` come from `[application]`. The first item in `config/features` supplies `godot_version_hint` when it has the form `major.minor`. The installed version may differ.
+- `autoloads` maps identifiers to resource references with the leading singleton flag removed. Scene and autoload references stay as `res://` paths or unresolved `uid://` identifiers. No existence checks or UID cache reads occur.
+- Missing or unsupported scalars are `null`. Only printable string values up to 512 characters and autoload identifiers up to 128 characters are supported. Unrecognized autoloads are omitted.
+- `directories` and `docs` are relative paths from fixed lists in [context.py](../src/forgehand/context.py). Missing, inaccessible or symlinked entries are omitted. No directory enumeration or recursive search is needed.
+
+Exit 1 returns the regular JSON envelope with an `error` field. Codes are `project_not_found` (missing file or root), `not_regular_project` (including symlinks), `unreadable_project`, `project_too_large` (over 1 MiB) and `invalid_project_encoding` (expected UTF-8). Partial or empty settings yield a successful report with unknowns.
+
 ## Growth path
 
 Extract modules when a second use case needs them. Preserve the existing CLI contract.

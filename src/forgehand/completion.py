@@ -4,12 +4,12 @@ BASH = r"""_forgehand() {
     local cur="${COMP_WORDS[COMP_CWORD]}" choices candidate i
     COMPREPLY=()
     if (( COMP_CWORD == 1 )); then
-        choices='doctor inspect completion --version --help'
+        choices='doctor inspect context completion --version --help'
     else
         case "${COMP_WORDS[1]}" in
             doctor) choices='--json --help' ;;
             completion) choices='bash zsh --help' ;;
-            inspect)
+            inspect|context)
                 choices='--json --help'
                 if [[ $cur != -* ]]; then
                     for ((i=2; i<COMP_CWORD; i++)); do
@@ -33,7 +33,7 @@ complete -o filenames -F _forgehand forgehand"""
 ZSH = r"""_forgehand() {
     if (( CURRENT == 2 )); then
         _arguments '--version[Show version]' '--help[Show help]' \
-            '1:command:(doctor inspect completion)'
+            '1:command:(doctor inspect context completion)'
         return
     fi
     local command=$words[2]
@@ -41,7 +41,7 @@ ZSH = r"""_forgehand() {
     (( CURRENT-- ))
     case $command in
         doctor) _arguments '--json[Print JSON]' '--help[Show help]' ;;
-        inspect) _arguments '--json[Print JSON]' '--help[Show help]' '1:directory:_directories' ;;
+        inspect|context) _arguments '--json[Print JSON]' '--help[Show help]' '1:directory:_directories' ;;
         completion) _arguments '--help[Show help]' '1:shell:(bash zsh)' ;;
     esac
 }

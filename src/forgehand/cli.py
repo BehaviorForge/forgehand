@@ -1,4 +1,4 @@
-"""Read-only discovery. Never invoke a discovered tool or load project files."""
+"""Read-only discovery. Never invoke a discovered tool or run project code."""
 
 import argparse
 import json
@@ -9,6 +9,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 from .completion import SCRIPTS
+from .context import ContextError, context, render_context
 
 TOOLS = ("git", "godot", "xcodebuild", "adb", "gradle", "java", "node")
 MARKERS = {
@@ -50,11 +51,13 @@ def main(argv=None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     env = commands.add_parser("doctor", help="Check optional tools on PATH")
     project = commands.add_parser("inspect", help="Detect top-level project markers")
-    project.add_argument("directory", type=Path, default=Path("."),
-                         nargs="?", help="Project root (default: current directory)")
+    summary = commands.add_parser("context", help="Read selected Godot project declarations")
+    for probe in (project, summary):
+        probe.add_argument("directory", type=Path, default=Path("."),
+                           nargs="?", help="Project root (default: current directory)")
     completion = commands.add_parser("completion", help="Print a shell completion script")
     completion.add_argument("shell", choices=tuple(SCRIPTS))
-    for subcommand in (env, project):
+    for subcommand in (env, project, summary):
         subcommand.add_argument("--json", action="store_true", help="Print a JSON report")
 
     args = parser.parse_args(argv)
@@ -65,6 +68,15 @@ def main(argv=None) -> int:
     report = {"schema_version": 1, "command": args.command}
     if args.command == "doctor":
         report.update(doctor())
+    elif args.command == "context":
+        try:
+            report.update(context(args.directory))
+        except ContextError as exc:
+            if args.json:
+                print(json.dumps({**report, "error": str(exc)}))
+            else:
+                print(f"ForgeHand: cannot read project.godot ({exc})", file=sys.stderr)
+            return 1
     else:
         try:
             report.update(inspect(args.directory))
@@ -82,6 +94,8 @@ def main(argv=None) -> int:
         print(f"{report['os']} · Python {report['python']}")
         for name, found in report["tools"].items():
             print(f"{name:12} {'found' if found else 'missing'}")
+    elif args.command == "context":
+        print(render_context(report))
     elif report["markers"]:
         for marker, kind in report["markers"].items():
             print(f"{kind:10} {marker}")

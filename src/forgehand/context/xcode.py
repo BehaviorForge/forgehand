@@ -3,7 +3,7 @@
 from pathlib import Path
 import stat
 
-from . import pbx
+from . import pbx, schemes
 from .common import ContextError, documents, present, read_text
 
 DIRECTORIES = ("Sources", "App", "Features", "Modules", "Resources", "Tests", "UITests")
@@ -39,8 +39,11 @@ def context(root: Path, view: str | None = None) -> dict:
     }
     if view:
         report["warnings"] = []
-        if view == "modules":
+        if view in ("modules", "tests"):
             modules(root, report)
+        if view == "tests":
+            schemes.collect(root, report)
+            del report["modules"]
     return report
 
 
@@ -51,6 +54,8 @@ def render_context(report: dict) -> str:
         lines.append(f"{label}: " + (", ".join(report[field]) or "none detected"))
     if "modules" in report:
         lines.extend(module_lines(report))
+    if "schemes" in report:
+        lines.extend(schemes.lines(report))
     lines.extend(f"Warning: {item}" for item in report.get("warnings", []))
     return "\n".join(lines)
 

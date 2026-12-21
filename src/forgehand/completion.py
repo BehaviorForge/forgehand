@@ -12,7 +12,7 @@ BASH = r"""_forgehand() {
             inspect|context)
                 choices='--json --help'
                 if [[ ${COMP_WORDS[1]} == context ]]; then
-                    choices+=' --modules --platform'
+                    choices+=' --tests --modules --platform'
                     if [[ ${COMP_WORDS[COMP_CWORD-1]} == --platform ]]; then
                         choices='godot ios'
                     fi
@@ -51,7 +51,8 @@ ZSH = r"""_forgehand() {
     (( CURRENT-- ))
     case $command in
         doctor) _arguments '--json[Print JSON]' '--help[Show help]' ;;
-        context) _arguments '--modules[Read Xcode targets]' '--platform[Choose adapter]:platform:(godot ios)' \
+        context) _arguments '--tests[List Xcode test targets, shared schemes and plans]' \
+            '--modules[Read Xcode targets]' '--platform[Choose adapter]:platform:(godot ios)' \
             '--json[Print JSON]' '--help[Show help]' '1:directory:_directories' ;;
         inspect) _arguments '--json[Print JSON]' '--help[Show help]' '1:directory:_directories' ;;
         completion) _arguments '--help[Show help]' '1:shell:(bash zsh)' ;;

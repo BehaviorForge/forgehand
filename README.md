@@ -148,6 +148,7 @@ A root with `project.godot` uses Godot by default. Choose `--platform ios` to se
 ### Xcode views
 
 - `forgehand context ./ios --modules` lists targets by project with local target dependencies and per-configuration Swift and iOS versions. Only literal target settings are reported. Missing, inherited and computed versions stay unknown.
+- `forgehand context ./ios --tests` shows unit and UI test targets, shared schemes and test plan references. It reads test target names from root-level `.xctestplan` files.
 
 Each view selects Xcode and accepts `--json`. A partial report includes `warnings` for unreadable or unsupported metadata. Review the warnings before treating an empty list as evidence.
 

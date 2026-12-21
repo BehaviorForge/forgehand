@@ -7,3 +7,6 @@
 !src/forgehand/__main__.py
 !src/forgehand/cli.py
 !LICENSE
+!src/forgehand/completion.py
+!src/forgehand/context/
+!src/forgehand/context/*.py

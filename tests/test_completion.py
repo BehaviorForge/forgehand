@@ -36,6 +36,8 @@ check() {
 }
 check inspect ins
 check context cont
+check ios context --platform i
+check 'My App/' context --platform ios My
 check --json context --j
 check 'My App/' context My
 check --json doctor --j

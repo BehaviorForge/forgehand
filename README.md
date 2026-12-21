@@ -2,7 +2,9 @@
 
 # ForgeHand
 
-A small local CLI for developers and coding agents. Find tools on your PATH and identify a project's technology from its top-level filenames. Both commands work offline with Python 3.11+ and use only the standard library at runtime.
+ForgeHand is a local CLI for **iOS, Android and Godot development**. Developers and coding agents can check for tools such as Xcode, ADB and Godot and identify project types without running project code.
+
+Version 0.1.0 provides two offline commands, `doctor` and `inspect`, with optional JSON output. Both use the Python standard library. Build automation, UI capture and store delivery are on the [roadmap](docs/ROADMAP.md).
 
 ## Run with Docker
 
@@ -61,3 +63,7 @@ With `--json` a valid invocation emits one object on stdout. Exit 0 includes an 
 [Integrations](docs/INTEGRATIONS.md) · [Architecture](docs/ARCHITECTURE.md) · [Milestones](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Review CI](docs/CI.md) · [Releases](docs/RELEASES.md)
 
 This prototype has no build, credential, upload or mutation commands. Shell completion is planned.
+
+## License
+
+[MIT](LICENSE) © 2026 Igor P and ForgeHand contributors.

@@ -39,6 +39,10 @@ check context cont
 check ios context --platform i
 check 'My App/' context --platform ios My
 check --json context --j
+check --architecture context --arch
+check --dependencies context --dep
+check --modules context --mod
+check --tests context --tes
 check 'My App/' context My
 check --json doctor --j
 check zsh completion z

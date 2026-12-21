@@ -162,6 +162,12 @@ class XcodeTests(unittest.TestCase):
             self.assertEqual(data["locked_dependencies"][lock.relative_to(self.root).as_posix()],
                              [{"name": "Example", "version": "2.0.0-beta.1"}])
         self.assertIn("Lib/Core 1.2.0", self.cli("context", "--dependencies"))
+        graph = self.report("--architecture")["architecture"]
+        self.assertEqual(graph["Demo.xcodeproj/Demo App"]["type"], "application")
+        self.assertEqual(graph["Demo.xcodeproj/Demo App"]["links"]["uses"],
+                         ["product:Demo.xcodeproj/UI"])
+        self.assertEqual(graph["Demo.xcodeproj"]["links"]["references"],
+                         ["local:Demo.xcodeproj/Shared"])
 
     def test_unsupported_lockfiles(self):
         (self.project / "project.pbxproj").write_text(PROJECT)
@@ -170,3 +176,58 @@ class XcodeTests(unittest.TestCase):
         report = self.report("--dependencies")
         self.assertEqual(len(report["warnings"]), 2)
         self.assertEqual(report["locked_dependencies"], {})
+
+    def test_architecture_scopes_and_ambiguity(self):
+        for project in (self.project, self.root / "Other.xcodeproj"):
+            project.mkdir(exist_ok=True)
+            (project / "project.pbxproj").write_text(PROJECT)
+        folder = self.project / "xcshareddata/xcschemes"
+        folder.mkdir(parents=True)
+        (folder / "CI.xcscheme").write_text("""
+        <Scheme><TestAction>
+          <Testables><TestableReference>
+            <BuildableReference BlueprintName="DemoTests" ReferencedContainer="container:Demo.xcodeproj"/>
+            <BuildableReference BlueprintName="Core"/>
+            <BuildableReference BlueprintName="Other" ReferencedContainer="container:../private"/>
+          </TestableReference></Testables>
+          <TestPlans><TestPlanReference reference="container:Plan.xctestplan"/></TestPlans>
+        </TestAction></Scheme>""")
+        (self.root / "Plan.xctestplan").write_text(json.dumps({"testTargets": [
+            {"target": {"name": "DemoTests", "containerPath": "container:Other.xcodeproj"}}]}))
+        data = self.report("--architecture")
+        self.assertNotIn("private", json.dumps(data))
+        graph = data["architecture"]
+        self.assertEqual(graph["Demo.xcodeproj/Demo App"]["links"]["depends_on"],
+                         ["Demo.xcodeproj/Core"])
+        scheme = graph["Demo.xcodeproj/xcshareddata/xcschemes/CI.xcscheme"]["links"]
+        self.assertEqual(scheme["tests"], ["Demo.xcodeproj/DemoTests"])
+        self.assertEqual(scheme["unresolved"], ["tests Core", "tests Other"])
+        self.assertEqual(scheme["plan"], ["Plan.xctestplan"])
+        self.assertEqual(graph["Plan.xctestplan"]["links"]["tests"], ["Other.xcodeproj/DemoTests"])
+        self.assertIn("depends_on -> Demo.xcodeproj/Core", self.cli("context", "--architecture"))
+        self.cli("context", "--modules", "--architecture", status=2)
+
+    def test_architecture_keeps_partial_results(self):
+        (self.root / "Package.resolved").write_text('{"version":3,"pins":[]}')
+        data = self.report("--architecture")
+        self.assertEqual(data["architecture"], {})
+        self.assertEqual(len(data["warnings"]), 1)
+        self.assertEqual(data["lockfile_counts"], {"Package.resolved": 0})
+
+    @unittest.skipIf(os.name == "nt", "requires POSIX symlinks")
+    def test_map_does_not_follow_links_to_metadata(self):
+        outside = self.root.parent / "outside"
+        (outside / "xcschemes").mkdir(parents=True)
+        (outside / "swiftpm").mkdir()
+        (outside / "xcschemes/Secret.xcscheme").write_text("<Scheme/>")
+        (outside / "swiftpm/Package.resolved").write_text('{"version":3,"pins":[]}')
+        (outside / "project.pbxproj").write_text(PROJECT)
+        (self.project / "project.pbxproj").symlink_to(outside / "project.pbxproj")
+        (self.project / "xcshareddata").symlink_to(outside)
+        (self.project / "project.xcworkspace").mkdir()
+        (self.project / "project.xcworkspace/xcshareddata").symlink_to(outside)
+        (self.root / "Package.resolved").symlink_to(outside / "swiftpm/Package.resolved")
+        data = self.report("--architecture")
+        self.assertEqual(data["architecture"], {})
+        self.assertEqual(data["lockfile_counts"], {})
+        self.assertEqual(len(data["warnings"]), 1)

@@ -1,6 +1,6 @@
 # Contributing
 
-Open an issue for the smallest observable improvement. Use one branch and pull request per change, including changes by maintainers. Keep code, comments, commits and discussions in English. Use synthetic fixtures. Never submit credentials, real customer data or unredacted logs.
+Open an issue for the smallest observable improvement. Describe the outcome and verification in the issue. Put `Closes #123` in the PR body with the real issue number. Use one branch and pull request per change, including changes by maintainers. Keep code, comments, commits and discussions in English. Use synthetic fixtures. Never submit credentials, real customer data or unredacted logs.
 
 From a trusted checkout in a fresh virtual environment run
 
@@ -12,4 +12,4 @@ forgehand inspect --json
 
 Reinstall after source changes. Installation and tests execute code. Review external contributions with [isolated CI](docs/CI.md).
 
-Maintainers should protect main, require pull requests and independent review, dismiss stale approvals, disallow bypass and require review of the most recent push. A second reviewer is needed to enforce independent approval. Review changes to CI, packaging, tests and dependencies first. Record the full tested SHA on the PR. Compare it to the current head before merging. A new push requires fresh approval and testing. This prototype does not report a required status check to GitHub automatically.
+Never push directly to main. Review workflow, packaging, test and dependency changes first. Follow the [review gate](docs/CI.md). Owner contributions from an owner-controlled branch still require a linked PR and a successful isolated check. Other contributors need independent review of the current commit before testing.

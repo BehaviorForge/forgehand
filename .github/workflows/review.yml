@@ -2,7 +2,7 @@ name: Review
 run-name: Review PR ${{ github.event.number }} at ${{ github.event.pull_request.head.sha }}
 
 # Only trusted base code runs on the runner. Candidate code stays in the
-# offline container, including package build hooks. No tokens or caches.
+# offline container, including package build hooks. The test job has no token permissions or caches.
 on:
   pull_request_target:
     branches: [main]
@@ -19,7 +19,8 @@ jobs:
     if: github.repository == 'BehaviorForge/forgehand' && !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    environment: code-review
+    # A fork, a different author or a different event sender always needs review.
+    environment: ${{ github.event.pull_request.user.id == 8361624 && github.event.sender.id == 8361624 && github.event.pull_request.head.repo.id == github.event.repository.id && 'owner-ci' || 'code-review' }}
     steps:
       - name: Load only the trusted controller from the base commit
         env:
@@ -35,3 +36,47 @@ jobs:
           PR_NUMBER: ${{ github.event.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 -I ci/review.py "$PR_NUMBER" "$HEAD_SHA"
+
+  report:
+    needs: test
+    if: always() && !cancelled() && needs.test.result != 'skipped' && github.repository == 'BehaviorForge/forgehand'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      pull-requests: read
+      issues: read
+      statuses: write
+    steps:
+      - name: Report the tested SHA without downloading candidate files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RESULT: ${{ needs.test.result }}
+          OWNER_PR: ${{ github.event.pull_request.user.id == 8361624 && github.event.pull_request.head.repo.id == github.event.repository.id }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          state=failure
+          issues=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json closingIssuesReferences \
+            --jq '[.closingIssuesReferences[] | select(.repository.name == "forgehand" and .repository.owner.login == "BehaviorForge")] | length')
+          if [[ "$issues" == 0 ]]; then
+            echo "Link a ForgeHand issue with Closes #123 and rerun the report job."
+          elif [[ "$RESULT" == success ]]; then
+            if [[ "$OWNER_PR" == true ]]; then
+              state=success
+            else
+              # Require the owner's current review on the exact head as well as environment approval.
+              review=$(gh api --paginate --slurp "$repo/pulls/$PR/reviews" |
+                jq -r 'add | map(select(.user.id == 8361624 and .state != "COMMENTED")) | last | [.state, .commit_id] | join(" ")')
+              if [[ "$review" == "APPROVED $HEAD_SHA" ]]; then
+                state=success
+              else
+                echo "Missing owner review for this head. Approve the PR and rerun this job."
+              fi
+            fi
+          fi
+          gh api --silent --method POST "$repo/statuses/$HEAD_SHA" \
+            -f state="$state" -f context='ForgeHand / verified' \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          test "$state" = success

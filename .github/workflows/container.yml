@@ -1,0 +1,82 @@
+name: Release container
+on:
+  release:
+    types: [published]
+
+permissions: {}
+env:
+  IMAGE: ghcr.io/behaviorforge/forgehand
+  TAG: ${{ github.event.release.tag_name }}
+
+jobs:
+  build:
+    if: github.repository == 'BehaviorForge/forgehand'
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - name: Verify the release commit and package version
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+          git init -q
+          git fetch --no-tags https://github.com/BehaviorForge/forgehand.git \
+            refs/heads/main:refs/remotes/origin/main "refs/tags/$TAG:refs/tags/$TAG"
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main
+          git checkout --detach "$GITHUB_SHA"
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          test "${TAG%%-*}" = "v$version"
+      - name: Build and verify the native image before login
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=${TAG#v}" -t forgehand:release .
+          test "$(docker image inspect forgehand:release --format '{{.Architecture}}')" = "$ARCH"
+          python3 ci/smoke_docker.py forgehand:release
+      - name: Push the tested platform image
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag forgehand:release "$IMAGE:build-$GITHUB_RUN_ID-$ARCH"
+          docker push "$IMAGE:build-$GITHUB_RUN_ID-$ARCH"
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Assemble both architectures and advance latest only for the current stable release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          tags=(-t "$IMAGE:${TAG#v}")
+          if [[ "$PRERELEASE" == false && "$TAG" != *-* ]]; then
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+            if [[ "$latest" == "$TAG" ]]; then
+              tags+=(-t "$IMAGE:latest")
+            fi
+          fi
+          docker buildx imagetools create "${tags[@]}" \
+            "$IMAGE:build-$GITHUB_RUN_ID-amd64" "$IMAGE:build-$GITHUB_RUN_ID-arm64"
+          docker buildx imagetools inspect "$IMAGE:${TAG#v}" --raw |
+            jq -e '([.manifests[].platform | select(.os=="linux") | .architecture] | unique) == ["amd64","arm64"]'

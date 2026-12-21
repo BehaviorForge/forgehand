@@ -1,6 +1,22 @@
 # Run the CLI in Docker
 
-Docker is the only host dependency. From a trusted ForgeHand checkout, build once. The initial build downloads a pinned Python image and verifies a pinned setuptools wheel. Rebuild after an update.
+## Run a published image
+
+Docker is the only host dependency. Pull the latest stable image or pin an exact version such as `0.1.0`. The same image name supports Linux arm64 and amd64.
+
+```sh
+docker pull ghcr.io/behaviorforge/forgehand:latest
+docker run --rm ghcr.io/behaviorforge/forgehand:latest --version
+docker run --rm --network=none --read-only --cap-drop=ALL \
+  --mount "type=bind,src=$PWD,dst=/work,readonly" \
+  ghcr.io/behaviorforge/forgehand:latest inspect --json
+```
+
+Run the pull command again to refresh a cached tag. For the examples below you can also tag the downloaded image locally with `docker tag ghcr.io/behaviorforge/forgehand:latest forgehand:local`.
+
+## Build locally
+
+From a trusted ForgeHand checkout, build once. The initial build downloads a pinned Python image and verifies a pinned setuptools wheel. Rebuild after an update.
 
 ```sh
 docker build -t forgehand:local .
@@ -33,7 +49,7 @@ forgehand_docker doctor
 - With no arguments the image prints help. `--rm` removes the container after success or failure. The local image stays available for reuse. Detached mode would hide interactive output.
 - Only mount directories you intend to expose. The read-only bind mount allows reads, including of sensitive files. Use relative subpaths within /work. On Linux, if the default non-root UID cannot read a private project, add `--user "$(id -u):$(id -g)"` before the image name as a non-root user. Docker Desktop may need access to external drives.
 - `doctor` describes the Linux container. Use the native CLI for host tools such as Xcode. No Docker socket or host credentials are needed inside the container.
-- The root Dockerfile packages the CLI. The independent ci/Dockerfile builds a sandbox for reviewing contributions. No public image is assumed.
+- The root Dockerfile packages the CLI. The independent ci/Dockerfile builds a sandbox for reviewing contributions.
 
 Maintainers can run `python3 ci/smoke_docker.py forgehand:local` after building to exercise help, argument passing, a mounted project, error codes, isolation and cleanup.
 

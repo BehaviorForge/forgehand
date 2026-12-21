@@ -6,27 +6,46 @@ ForgeHand is a local CLI for **iOS, Android and Godot development**. Developers 
 
 Version 0.1.0 provides two offline commands, `doctor` and `inspect`, with optional JSON output. Both use the Python standard library. Build automation, UI capture and store delivery are on the [roadmap](docs/ROADMAP.md).
 
-## Run with Docker
+## Homebrew
 
-Build from this checkout, then inspect the current directory without installing Python on the host.
+Install the native command on macOS or Linux without cloning ForgeHand. The [BehaviorForge tap](https://github.com/BehaviorForge/homebrew-tap) supplies a verified release wheel and Homebrew manages Python.
 
 ```sh
-docker build -t forgehand:local .
-docker run --rm --network=none --read-only --mount "type=bind,src=$PWD,dst=/work,readonly" forgehand:local inspect --json
+brew tap behaviorforge/tap
+brew install behaviorforge/tap/forgehand
+forgehand --version
+forgehand doctor
+forgehand inspect . --json
 ```
 
-[Docker usage](docs/DOCKER.md) includes a shell shortcut and notes on host permissions. In Docker, doctor reports container tools.
-
-## Install once on macOS or Linux
-
-With [pipx](https://pipx.pypa.io/) and Python 3.11+ on PATH, run the following from a trusted checkout. On macOS you can install pipx with `brew install pipx`.
+To refresh the tap and upgrade the installed command, run
 
 ```sh
-pipx install .
+brew update
+brew upgrade behaviorforge/tap/forgehand
+```
+
+## Docker
+
+Run the Linux image on amd64 or arm64. Use the native CLI to check host tools such as Xcode.
+
+```sh
+docker run --rm ghcr.io/behaviorforge/forgehand:latest --version
+docker run --rm --network=none --read-only --mount "type=bind,src=$PWD,dst=/work,readonly" ghcr.io/behaviorforge/forgehand:latest inspect --json
+```
+
+[Docker usage](docs/DOCKER.md) covers image updates, local builds, external drives and permissions.
+
+## pipx
+
+Install the [release wheel](https://github.com/BehaviorForge/forgehand/releases) directly with [pipx](https://pipx.pypa.io/) and Python 3.11+. No checkout is required.
+
+```sh
+pipx install https://github.com/BehaviorForge/forgehand/releases/download/v0.1.0/forgehand-0.1.0-py3-none-any.whl
 pipx ensurepath
 ```
 
-Open a new terminal and run `forgehand doctor` from any directory. For an offline install, use a verified wheel in place of the dot. Use one installation method at a time. There is no ForgeHand Homebrew formula yet.
+Open a new terminal and run `forgehand doctor`. Choose one installation method to avoid duplicate commands on PATH.
 
 ## Try it in a temporary environment
 

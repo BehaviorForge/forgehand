@@ -126,6 +126,7 @@ If the app lives in a subdirectory, point directly to it with `forgehand inspect
 | Gradle | `build.gradle`, `build.gradle.kts`, `settings.gradle`, `settings.gradle.kts` |
 | Godot | `project.godot` |
 | Swift | `Package.swift` |
+| CocoaPods | `Podfile` |
 | Python | `pyproject.toml` |
 | Node | `package.json` |
 | Maven | `pom.xml` |

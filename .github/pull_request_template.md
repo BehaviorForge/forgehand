@@ -1,4 +1,6 @@
-## Purpose and linked issue
+Closes #<!-- issue number -->
+
+## Purpose
 
 ## Verification
 <!-- Include commands and sanitized results. -->

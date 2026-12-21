@@ -7,8 +7,8 @@
 
 ## Repository settings
 
-- Protect main including administrators. Require PRs, resolved conversations and the GitHub Actions status above. The blanket approval count is zero because the trusted workflow checks reviews conditionally. Block force pushes and deletion.
-- Allow local actions only, restrict the default token to read, disable approving pull requests and require workflow approval for all external contributors. Keep repository and organization secrets, write access and self-hosted runners away from contributors. Same-repository writers can add workflows on other branches. Give untrusted contributors fork access only.
+- Protect main including administrators. Require PRs, resolved conversations and the GitHub Actions status above. Branch protection requires one current review and approval of the last push. Only dev3loperb may bypass that review. A separate ruleset with no bypass requires a PR, the test job and the verified status even for the owner. The workflow checks approval on external contributions because a branch exception applies to the merger. Block force pushes and deletion.
+- Limit the pull_request_target event policy to .github/workflows/review.yml. Allow local actions only, restrict the default token to read, disable approving pull requests and require workflow approval for all external contributors. Keep repository and organization secrets, write access and self-hosted runners away from contributors. Same-repository writers can add workflows on other branches. Give untrusted contributors fork access only.
 - Create both environments before accepting PRs. Restrict both to protected branches. Configure code-review with the owner as required reviewer, prevent self-review and disable administrator bypass. Leave owner-ci without required reviewers. Neither environment should contain secrets. A missing environment can be auto-created without protection.
 
 ## Trust boundary
@@ -20,3 +20,7 @@ The workflow uses pull_request_target so a PR cannot replace its own gate. This 
 Test a fork and an internal PR with harmless changes. Confirm that owner branches run automatically, other tests wait for approval, the initiator cannot approve, a new push requires fresh review, stale heads fail and a current reviewed head passes. Never add a real secret to a test fixture.
 
 [GitHub environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) · [Event security](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target) · [Fork approval settings](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/approve-runs-from-forks)
+
+## Controller tests
+
+Run `python3 -I -m unittest discover -s tests -p test_review.py` from the checkout. The controller takes a decimal PR number and a reviewed full SHA. It needs Git and the prebuilt review image. Only the trusted base driver is passed to the container as shell code. Candidate files travel through stdin as a tar archive. A controller change takes effect on the next PR after merging, so validate the proposed controller in a disposable local workspace too.

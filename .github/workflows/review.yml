@@ -35,7 +35,7 @@ jobs:
         env:
           PR_NUMBER: ${{ github.event.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: sh ci/review.sh "$PR_NUMBER" "$HEAD_SHA"
+        run: python3 -I ci/review.py "$PR_NUMBER" "$HEAD_SHA"
 
   report:
     needs: test

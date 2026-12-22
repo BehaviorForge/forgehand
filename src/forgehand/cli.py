@@ -22,6 +22,7 @@ MARKERS = {
     "settings.gradle": "gradle",
     "settings.gradle.kts": "gradle",
     "Package.swift": "swift",
+    "Podfile": "cocoapods",
 }
 
 

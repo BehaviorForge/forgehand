@@ -65,3 +65,24 @@ class CliTest(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout)["error"], "unreadable_directory")
             self.assertEqual(result.stderr, "")
         self.assertIn("cannot read", self.cli("inspect", "missing", status=1).stderr)
+
+    def test_podfile_marker(self):
+        (self.root / "App.xcodeproj").mkdir()
+        (self.root / "Podfile").write_text("platform :ios, '15.0'\n", encoding="utf-8")
+        (self.root / "ios").mkdir()
+        (self.root / "ios" / "Podfile").touch()
+        data = json.loads(self.cli("inspect", "--json").stdout)
+        self.assertEqual(data["markers"], {
+            ".xcodeproj": "xcode",
+            "Podfile": "cocoapods",
+        })
+        text = self.cli("inspect").stdout
+        self.assertIn("cocoapods  Podfile", text)
+        self.assertIn("xcode      .xcodeproj", text)
+
+    def test_podfile_directory_and_nested_file_ignored(self):
+        (self.root / "Podfile").mkdir()
+        (self.root / "ios").mkdir()
+        (self.root / "ios" / "Podfile").touch()
+        data = json.loads(self.cli("inspect", "--json").stdout)
+        self.assertEqual(data["markers"], {})

@@ -80,7 +80,7 @@ def version(value):
     return value if isinstance(value, str) and re.fullmatch(r"[0-9]{1,3}(\.[0-9]{1,3}){0,2}", value) else None
 
 
-def targets(text: str) -> list:
+def metadata(text: str, packages: bool) -> tuple[list, dict, list]:
     project = parse(text)
     objects = project["objects"]
 
@@ -100,6 +100,15 @@ def targets(text: str) -> list:
     if root.get("isa") != "PBXProject":
         raise ValueError
     result = []
+    products = {}
+    local = set()
+    if packages:
+        for ref in refs(root, "packageReferences", 512):
+            if ref.get("isa") == "XCLocalSwiftPackageReference":
+                path = ref.get("relativePath", "").rstrip("/")
+                basename = label(path.rsplit("/", 1)[-1])
+                if basename and basename not in (".", ".."):
+                    local.add(basename)
     for target in refs(root, "targets", 256):
         name = label(target.get("name"))
         if not name:
@@ -121,6 +130,11 @@ def targets(text: str) -> list:
                 other = label(resolve(dep["target"]).get("name"))
                 if other:
                     deps.add(other)
+        if packages:
+            names = {product for item in refs(target, "packageProductDependencies", 256)
+                     if (product := label(item.get("productName")))}
+            if names:
+                products[name] = sorted(names)
         result.append({"name": name, "type": TARGET_TYPES.get(product, "unknown"),
                        "configurations": configs, "depends_on": sorted(deps)})
-    return result
+    return result, products, sorted(local)

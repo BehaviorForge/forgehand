@@ -18,6 +18,12 @@ The console entry point and `python -m forgehand` share `forgehand.cli.main`. ar
 
 `--tests` joins test target names from project metadata with a separate inventory of shared schemes under each top-level container’s `xcshareddata/xcschemes`. Scheme references describe declared membership, including skipped tests. Plan references are displayed by basename only. Only root-level test plans supply membership. User schemes, launch arguments, environment variables and referenced paths are ignored. XML with a DTD is rejected. Each metadata file is limited to 512 KiB, each folder to 64 matching files and the report to 128 shared schemes.
 
+### Xcode dependencies
+
+`--dependencies` groups `locked_dependencies` by lockfile. It reads root Podfile.lock entries under PODS and Package.resolved versions 1–3 at the root and under shared workspace SwiftPM metadata, including project.xcworkspace. Each lockfile is limited to 1 MiB and 1,024 entries. A pin without a release version reports null. Empty results cannot establish that the project has no dependencies.
+
+Project metadata supplies `package_products` grouped by project and target and `local_packages` by project (basename only). Product identity is never guessed from a repository URL. Neither Swift nor Ruby manifests are interpreted. No dependency is fetched.
+
 ## Godot context
 
 `context [directory]` opts into reading one settings file. Schema 1 distinguishes declarations from filesystem observations.

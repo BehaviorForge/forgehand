@@ -135,3 +135,38 @@ class XcodeTests(unittest.TestCase):
         self.assertEqual(data["schemes"], {})
         self.assertEqual(data["test_plans"], {})
         self.assertEqual(len(data["warnings"]), 3)
+
+    def test_dependency_sources(self):
+        project = PROJECT.replace("targets =", "packageReferences = (K,); targets =").replace(
+            "dependencies =", "packageProductDependencies = (R,); dependencies =").replace(
+            "objects = {", '''objects = {
+                R = {productName = UI;};
+                K = {isa = XCLocalSwiftPackageReference; relativePath = "../private/Shared";};''')
+        (self.project / "project.pbxproj").write_text(project)
+        (self.root / "Podfile.lock").write_text(
+            "PODS:\n  - Lib/Core (1.2.0):\n    - Other\n\nSPEC REPOS:\n  private:\n")
+        lock = self.project / "project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+        lock.parent.mkdir(parents=True)
+        for version in (1, 2, 3):
+            pin = {"location": "https://private", "state": {"version": "2.0.0-beta.1"}}
+            pin["package" if version == 1 else "identity"] = "Example"
+            pins = {"pins": [pin]}
+            lock.write_text(json.dumps({"version": version, **({"object": pins} if version == 1 else pins)}))
+            data = self.report("--dependencies")
+            self.assertEqual(data["warnings"], [])
+            self.assertNotIn("private", json.dumps(data))
+            self.assertEqual(data["package_products"][self.project.name], {"Demo App": ["UI"]})
+            self.assertEqual(data["local_packages"][self.project.name], ["Shared"])
+            self.assertEqual(data["locked_dependencies"]["Podfile.lock"],
+                             [{"name": "Lib/Core", "version": "1.2.0"}])
+            self.assertEqual(data["locked_dependencies"][lock.relative_to(self.root).as_posix()],
+                             [{"name": "Example", "version": "2.0.0-beta.1"}])
+        self.assertIn("Lib/Core 1.2.0", self.cli("context", "--dependencies"))
+
+    def test_unsupported_lockfiles(self):
+        (self.project / "project.pbxproj").write_text(PROJECT)
+        (self.root / "Package.resolved").write_text('{"version":99}')
+        (self.root / "Podfile.lock").write_text("private")
+        report = self.report("--dependencies")
+        self.assertEqual(len(report["warnings"]), 2)
+        self.assertEqual(report["locked_dependencies"], {})

@@ -3,7 +3,7 @@
 from pathlib import Path
 import stat
 
-from . import pbx, schemes
+from . import dependencies, pbx, schemes
 from .common import ContextError, documents, present, read_text
 
 DIRECTORIES = ("Sources", "App", "Features", "Modules", "Resources", "Tests", "UITests")
@@ -39,8 +39,10 @@ def context(root: Path, view: str | None = None) -> dict:
     }
     if view:
         report["warnings"] = []
-        if view in ("modules", "tests"):
-            modules(root, report)
+        modules(root, report, packages=view == "dependencies")
+        if view == "dependencies":
+            dependencies.collect(root, report)
+            del report["modules"]
         if view == "tests":
             schemes.collect(root, report)
             del report["modules"]
@@ -54,18 +56,27 @@ def render_context(report: dict) -> str:
         lines.append(f"{label}: " + (", ".join(report[field]) or "none detected"))
     if "modules" in report:
         lines.extend(module_lines(report))
+    if "locked_dependencies" in report:
+        lines.extend(dependencies.lines(report))
     if "schemes" in report:
         lines.extend(schemes.lines(report))
     lines.extend(f"Warning: {item}" for item in report.get("warnings", []))
     return "\n".join(lines)
 
 
-def modules(root, report):
+def modules(root, report, packages):
+    if packages:
+        report["package_products"] = {}
+        report["local_packages"] = {}
     report["modules"] = {}
     for project in report["projects"]:
         file = root / project / "project.pbxproj"
         try:
-            report["modules"][project] = pbx.targets(read_text(file, 4 * 1024 * 1024))
+            targets, products, local = pbx.metadata(read_text(file, 4 * 1024 * 1024), packages)
+            report["modules"][project] = targets
+            if packages:
+                report["package_products"][project] = products
+                report["local_packages"][project] = local
         except (ContextError, OSError, ValueError, KeyError, TypeError, AttributeError):
             report["warnings"].append(f"Cannot read targets in {project}")
 

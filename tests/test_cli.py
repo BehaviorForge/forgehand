@@ -65,3 +65,26 @@ class CliTest(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout)["error"], "unreadable_directory")
             self.assertEqual(result.stderr, "")
         self.assertIn("cannot read", self.cli("inspect", "missing", status=1).stderr)
+
+    def test_gradle_wrapper_markers_without_executing(self):
+        (self.root / "build.gradle.kts").touch()
+        (self.root / "gradlew").write_text("#!/bin/sh\n: > ./executed\n", encoding="utf-8")
+        (self.root / "gradlew.bat").write_text("@echo off\r\n", encoding="utf-8")
+        data = json.loads(self.cli("inspect", "--json").stdout)
+        self.assertEqual(data["markers"], {
+            "build.gradle.kts": "gradle",
+            "gradlew": "gradle-wrapper",
+            "gradlew.bat": "gradle-wrapper",
+        })
+        text = self.cli("inspect").stdout
+        self.assertIn("gradle-wrapper gradlew", text)
+        self.assertIn("gradle-wrapper gradlew.bat", text)
+        self.assertFalse((self.root / "executed").exists())
+
+    def test_gradle_wrapper_skips_symlinks_and_directories(self):
+        (self.root / "gradlew").mkdir()
+        if os.name != "nt":
+            (self.root / "target").touch()
+            (self.root / "gradlew.bat").symlink_to("target")
+        data = json.loads(self.cli("inspect", "--json").stdout)
+        self.assertEqual(data["markers"], {})

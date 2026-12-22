@@ -124,13 +124,14 @@ If the app lives in a subdirectory, point directly to it with `forgehand inspect
 | --- | --- |
 | Xcode | Directories ending in `.xcodeproj` or `.xcworkspace` |
 | Gradle | `build.gradle`, `build.gradle.kts`, `settings.gradle`, `settings.gradle.kts` |
+| Gradle wrapper | `gradlew`, `gradlew.bat` |
 | Godot | `project.godot` |
 | Swift | `Package.swift` |
 | Python | `pyproject.toml` |
 | Node | `package.json` |
 | Maven | `pom.xml` |
 
-For Xcode the report shows only the suffix, so project names stay out of logs.
+For Xcode the report shows only the suffix, so project names stay out of logs. A Gradle wrapper filename (`gradlew` or `gradlew.bat`) only indicates that the script file is present; it does not prove a working Gradle or Java installation.
 
 </details>
 

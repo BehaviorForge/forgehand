@@ -14,6 +14,10 @@ The console entry point and `python -m forgehand` share `forgehand.cli.main`. ar
 
 `--modules` reads each discovered project’s OpenStep `project.pbxproj`. It follows object identifiers inside the file only. The reader limits nesting, targets and configuration counts and skips unsupported projects with a warning. The `modules` object keys target lists by project path. Each target has a name, product type, local `depends_on` names and target-level configurations. Build scripts, signing values, arbitrary settings and external references are excluded. Results are declarations. No build settings are expanded.
 
+### Xcode tests
+
+`--tests` joins test target names from project metadata with a separate inventory of shared schemes under each top-level container’s `xcshareddata/xcschemes`. Scheme references describe declared membership, including skipped tests. Plan references are displayed by basename only. Only root-level test plans supply membership. User schemes, launch arguments, environment variables and referenced paths are ignored. XML with a DTD is rejected. Each metadata file is limited to 512 KiB, each folder to 64 matching files and the report to 128 shared schemes.
+
 ## Godot context
 
 `context [directory]` opts into reading one settings file. Schema 1 distinguishes declarations from filesystem observations.

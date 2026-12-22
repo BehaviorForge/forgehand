@@ -46,3 +46,28 @@ def documents(root: Path) -> list[str]:
         docs.extend(f"docs/{name}" for name in GUIDES
                     if present(root / "docs" / name, stat.S_ISREG))
     return docs
+
+
+def child_directory(base: Path, *parts: str) -> Path | None:
+    """Check each fixed component without traversing directory symlinks."""
+    for part in parts:
+        base = base / part
+        if not present(base, stat.S_ISDIR):
+            return None
+    return base
+
+
+def matching(directory: Path, suffix: str, warnings: list, limit=64) -> list[Path]:
+    found = []
+    try:
+        for path in directory.iterdir():
+            if (path.suffix == suffix and path.name.isprintable()
+                    and present(path, stat.S_ISREG)):
+                found.append(path)
+                if len(found) > limit:
+                    warnings.append(f"Too many {suffix} files in one directory")
+                    return []
+    except OSError:
+        warnings.append(f"Cannot list {suffix} files")
+        return []
+    return sorted(found)

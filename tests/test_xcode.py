@@ -97,3 +97,41 @@ class XcodeTests(unittest.TestCase):
             self.assertNotIn("private", json.dumps(report))
         self.assertEqual(self.report("--modules", "--platform", "godot", status=1)["error"],
                          "unsupported_view")
+
+    def test_schemes_and_plans(self):
+        (self.project / "project.pbxproj").write_text(PROJECT)
+        folder = self.root / "Game.xcworkspace/xcshareddata/xcschemes"
+        folder.mkdir(parents=True)
+        (folder / "CI.xcscheme").write_text("""
+        <Scheme>
+          <BuildAction><BuildActionEntries><BuildActionEntry>
+            <BuildableReference BlueprintName="Demo App"/>
+          </BuildActionEntry></BuildActionEntries></BuildAction>
+          <TestAction>
+            <Testables><TestableReference><BuildableReference BlueprintName="DemoTests"/>
+            </TestableReference></Testables>
+            <TestPlans><TestPlanReference reference="container:private/CI.xctestplan"/></TestPlans>
+            <EnvironmentVariable value="private"/>
+          </TestAction>
+        </Scheme>""")
+        (self.root / "CI.xctestplan").write_text(json.dumps({
+            "testTargets": [{"target": {"name": "DemoTests"}}], "secret": "private",
+        }))
+        data = self.report("--tests")
+        self.assertNotIn("private", json.dumps(data))
+        self.assertNotIn("modules", data)
+        self.assertEqual(data["test_targets"][self.project.name], ["DemoTests"])
+        self.assertEqual(data["test_plans"], {"CI.xctestplan": ["DemoTests"]})
+        self.assertEqual(list(data["schemes"].values()), [
+            {"build": ["Demo App"], "tests": ["DemoTests"], "plans": ["CI.xctestplan"]}])
+        self.assertIn("CI.xcscheme", self.cli("context", "--tests"))
+
+    def test_malformed_scheme_and_plan(self):
+        folder = self.project / "xcshareddata/xcschemes"
+        folder.mkdir(parents=True)
+        (folder / "Bad.xcscheme").write_text('<!DOCTYPE Scheme><Scheme/>')
+        (self.root / "Bad.xctestplan").write_text("null")
+        data = self.report("--tests")
+        self.assertEqual(data["schemes"], {})
+        self.assertEqual(data["test_plans"], {})
+        self.assertEqual(len(data["warnings"]), 3)

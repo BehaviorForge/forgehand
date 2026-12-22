@@ -56,6 +56,8 @@ def main(argv=None) -> int:
     views = summary.add_mutually_exclusive_group()
     views.add_argument("--modules", action="store_const", const="modules", dest="view",
                        help="Read Xcode targets and target-level configurations")
+    views.add_argument("--tests", action="store_const", const="tests", dest="view",
+                       help="List Xcode test targets, shared schemes and plans")
     for probe in (project, summary):
         probe.add_argument("directory", type=Path, default=Path("."),
                            nargs="?", help="Project root (default: current directory)")

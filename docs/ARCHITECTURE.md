@@ -24,6 +24,16 @@ The console entry point and `python -m forgehand` share `forgehand.cli.main`. ar
 
 Project metadata supplies `package_products` grouped by project and target and `local_packages` by project (basename only). Product identity is never guessed from a repository URL. Neither Swift nor Ruby manifests are interpreted. No dependency is fetched.
 
+### Xcode architecture map
+
+`--architecture` combines the three readers in one pass. Each key in `architecture` identifies a node with a `type` and outgoing `links`. Each relation lists node keys except `unresolved`, which holds unmatched labels. The map uses metadata, without parsing source imports or assuming an architectural pattern.
+
+- On projects, `contains` lists targets and `references` lists declared local package basenames.
+- On targets, `depends_on` lists direct target dependencies within the same project. `uses` lists Swift product references scoped by project. Products and local packages are grouped by name within a project. Lockfiles are summarized separately in `lockfile_counts`.
+- Scheme links include `builds`, `tests` and `plan`. A test plan links to its declared targets via `tests`. Explicit project paths must match a discovered container. Without a container, a target name must be unique among the discovered targets. Nested plan references and external paths stay unresolved. No additional paths are opened.
+
+Names are identifiers in this snapshot. They are not stable across renames. External target proxies, implicit build dependencies, excluded tests and workspace membership are not evaluated. A workspace-only root can expose schemes without their targets. For nested projects, select their parent directory explicitly.
+
 ## Godot context
 
 `context [directory]` opts into reading one settings file. Schema 1 distinguishes declarations from filesystem observations.

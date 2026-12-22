@@ -15,6 +15,10 @@ Each row is a proposed GitHub milestone. Split each into independently testable 
 | 0.9 · Credentials and signing | Reference macOS Keychain items and Android keystores. Separate signing identities from App Store Connect and Google Play API credentials. Guide service account setup with minimal permissions. | An independently authorized operation signs the exact reviewed artifact. Test rejection, expiry and changed inputs. Keys never enter project JSON, agent responses or logs. |
 | 0.10 · Store delivery | Read metadata, plan localized edits, categories, screenshots and supported questionnaire fields. Add TestFlight and Play testing tracks one at a time. | Show a diff before any write. Require human answers to declarations. Surface unsupported API fields, partial failures and safe retries. Never promote a test build implicitly. |
 
+## Agent context coverage
+
+Godot reports entry points, autoloads and documentation. Xcode has a basic inventory plus optional views for modules, tests, dependencies and a [declared architecture map](ARCHITECTURE.md#xcode-architecture-map). Neither adapter runs project tools. A versioned user-authored project description and cross-platform module mapping remain open.
+
 ## First field trial
 
 Use By Your Map as an opt-in fixture outside this repository. Compare a manual run with an automated one. Capture the market before and after selection in English and Russian at two window sizes. Include one short transition. Deliberately omit a locale, reuse a stale frame and open the wrong screen. Count missed problems, manual steps and the amount of output the agent reads. Recheck on a second project before generalizing.

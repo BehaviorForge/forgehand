@@ -3,7 +3,7 @@
 from pathlib import Path
 import stat
 
-from . import dependencies, pbx, schemes
+from . import architecture, dependencies, pbx, schemes
 from .common import ContextError, documents, present, read_text
 
 DIRECTORIES = ("Sources", "App", "Features", "Modules", "Resources", "Tests", "UITests")
@@ -38,14 +38,27 @@ def context(root: Path, view: str | None = None) -> dict:
         "docs": documents(root),
     }
     if view:
-        report["warnings"] = []
-        modules(root, report, packages=view == "dependencies")
-        if view == "dependencies":
-            dependencies.collect(root, report)
-            del report["modules"]
-        if view == "tests":
-            schemes.collect(root, report)
-            del report["modules"]
+        details = {**report, "warnings": []}
+        modules(root, details, packages=view in ("dependencies", "architecture"))
+        if view == "modules":
+            report["modules"] = details["modules"]
+        if view in ("dependencies", "architecture"):
+            dependencies.collect(root, details)
+            locks = details["locked_dependencies"]
+            if view == "architecture":
+                report["lockfile_counts"] = {path: len(pins) for path, pins in locks.items()}
+            else:
+                report["locked_dependencies"] = locks
+                report["local_packages"] = details["local_packages"]
+                report["package_products"] = details["package_products"]
+        if view in ("tests", "architecture"):
+            references = schemes.collect(root, details)
+            if view == "tests":
+                for field in ("test_targets", "schemes", "test_plans"):
+                    report[field] = details[field]
+            else:
+                report["architecture"] = architecture.build(details, references)
+        report["warnings"] = details["warnings"]
     return report
 
 
@@ -54,6 +67,10 @@ def render_context(report: dict) -> str:
     for field in ("workspaces", "projects", "dependency_files", "directories", "docs"):
         label = field.replace("_", " ").capitalize()
         lines.append(f"{label}: " + (", ".join(report[field]) or "none detected"))
+    if "architecture" in report:
+        lines.extend(architecture.lines(report["architecture"]))
+        for file, count in report["lockfile_counts"].items():
+            lines.append(f"{file}: {count} locked entries (see --dependencies)")
     if "modules" in report:
         lines.extend(module_lines(report))
     if "locked_dependencies" in report:

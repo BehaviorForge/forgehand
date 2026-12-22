@@ -60,6 +60,8 @@ def main(argv=None) -> int:
                        help="List Xcode test targets, shared schemes and plans")
     views.add_argument("--dependencies", action="store_const", const="dependencies", dest="view",
                        help="Read lockfiles and package product references")
+    views.add_argument("--architecture", action="store_const", const="architecture", dest="view",
+                       help="Map declared Xcode relationships")
     for probe in (project, summary):
         probe.add_argument("directory", type=Path, default=Path("."),
                            nargs="?", help="Project root (default: current directory)")

@@ -150,8 +150,24 @@ A root with `project.godot` uses Godot by default. Choose `--platform ios` to se
 - `forgehand context ./ios --modules` lists targets by project with local target dependencies and per-configuration Swift and iOS versions. Only literal target settings are reported. Missing, inherited and computed versions stay unknown.
 - `forgehand context ./ios --tests` shows unit and UI test targets, shared schemes and test plan references. It reads test target names from root-level `.xctestplan` files.
 - `forgehand context ./ios --dependencies` shows locked SwiftPM and CocoaPods versions, local package names and Swift products linked by target. A product name can differ from a package identity.
+- `forgehand context ./ios --architecture` connects declared targets, products, schemes and test plans. It summarizes lockfiles by count. Use `--dependencies` for the individual versions.
 
 Each view selects Xcode and accepts `--json`. A partial report includes `warnings` for unreadable or unsupported metadata. Review the warnings before treating an empty list as evidence.
+
+### Read the map
+
+For example, to find what the app depends on before editing a feature, run `forgehand context ./ios --architecture`. A project with a framework and a shared scheme might show these lines.
+
+```text
+Demo.xcodeproj/Demo (application)
+  depends_on -> Demo.xcodeproj/Core
+Demo.xcodeproj/Core (framework)
+Demo.xcodeproj/xcshareddata/xcschemes/CI.xcscheme (scheme)
+  builds -> Demo.xcodeproj/Demo
+  tests -> Demo.xcodeproj/DemoTests
+```
+
+With `--json`, look up `architecture["Demo.xcodeproj/Demo"].links.depends_on`. Keys identify nodes within the report. An `unresolved` entry needs inspection. [Map semantics and limits](docs/ARCHITECTURE.md#xcode-architecture-map).
 
 ## Godot context (unreleased)
 

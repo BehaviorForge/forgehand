@@ -109,11 +109,13 @@ def metadata(text: str, packages: bool) -> tuple[list, dict, list]:
                 basename = label(path.rsplit("/", 1)[-1])
                 if basename and basename not in (".", ".."):
                     local.add(basename)
+    seen = set()
     for target in refs(root, "targets", 256):
         name = label(target.get("name"))
-        if not name:
+        if not name or name in seen:
             raise ValueError
-        product = target.get("productType", "").removeprefix("com.apple.product-type.")
+        seen.add(name)
+        product_type = target.get("productType", "").removeprefix("com.apple.product-type.")
         configs = []
         if "buildConfigurationList" in target:
             group = resolve(target["buildConfigurationList"])
@@ -135,6 +137,6 @@ def metadata(text: str, packages: bool) -> tuple[list, dict, list]:
                      if (product := label(item.get("productName")))}
             if names:
                 products[name] = sorted(names)
-        result.append({"name": name, "type": TARGET_TYPES.get(product, "unknown"),
+        result.append({"name": name, "type": TARGET_TYPES.get(product_type, "unknown"),
                        "configurations": configs, "depends_on": sorted(deps)})
     return result, products, sorted(local)

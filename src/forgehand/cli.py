@@ -53,6 +53,9 @@ def main(argv=None) -> int:
     project = commands.add_parser("inspect", help="Detect top-level project markers")
     summary = commands.add_parser("context", help="Describe a Godot or Xcode project")
     summary.add_argument("--platform", choices=("godot", "ios"), help="Select a context adapter")
+    views = summary.add_mutually_exclusive_group()
+    views.add_argument("--modules", action="store_const", const="modules", dest="view",
+                       help="Read Xcode targets and target-level configurations")
     for probe in (project, summary):
         probe.add_argument("directory", type=Path, default=Path("."),
                            nargs="?", help="Project root (default: current directory)")
@@ -71,7 +74,7 @@ def main(argv=None) -> int:
         report.update(doctor())
     elif args.command == "context":
         try:
-            report.update(context(args.directory, args.platform))
+            report.update(context(args.directory, args.platform, args.view))
         except ContextError as exc:
             if args.json:
                 print(json.dumps({**report, "error": str(exc)}))

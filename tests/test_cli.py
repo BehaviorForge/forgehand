@@ -58,6 +58,45 @@ class CliTest(unittest.TestCase):
             (self.root / "pom.xml").symlink_to("file")
         self.assertIn("No recognized", self.cli("inspect", ".").stdout)
 
+    def test_xcode_project_names_do_not_leak(self):
+        (self.root / "ClientA.xcodeproj").mkdir()
+        (self.root / "ClientB.xcodeproj").mkdir()
+        (self.root / "ClientA.xcworkspace").mkdir()
+
+        decoys = self.root / "decoys"
+        decoys.mkdir()
+        (decoys / "Decoy.xcworkspace").touch()
+
+        text = self.cli("inspect", str(self.root)).stdout
+        self.assertEqual(text.splitlines(), [
+            "xcode      .xcodeproj",
+            "xcode      .xcworkspace",
+        ])
+        for private_name in ("ClientA", "ClientB", "Decoy"):
+            self.assertNotIn(private_name, text)
+
+        data = json.loads(self.cli("inspect", str(self.root), "--json").stdout)
+        self.assertEqual(data, {
+            "schema_version": 1,
+            "command": "inspect",
+            "markers": {
+                ".xcworkspace": "xcode",
+                ".xcodeproj": "xcode",
+            },
+        })
+        serialized = json.dumps(data)
+        for private_name in ("ClientA", "ClientB", "Decoy"):
+            self.assertNotIn(private_name, serialized)
+
+        self.assertEqual(
+            self.cli("inspect", str(decoys), "--json").stdout.strip(),
+            json.dumps({
+                "schema_version": 1,
+                "command": "inspect",
+                "markers": {},
+            }),
+        )
+
     def test_unreadable_directory(self):
         for path in ("missing", "file"):
             (self.root / "file").touch()

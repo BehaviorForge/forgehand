@@ -115,7 +115,7 @@ forgehand inspect . --json
 | `inspect [directory]` | Top-level filenames and Xcode directory suffixes | A marker suggests a project type. For example, a Gradle file alone cannot establish Android support. |
 | `doctor` | `git`, `godot`, `xcodebuild`, `adb`, `gradle`, `java` and `node` on PATH | An executable is discoverable. Its version, SDK configuration and signing setup are unchecked. |
 
-If the app lives in a subdirectory, point directly to it with `forgehand inspect ./apps/game`. The scan skips child symlinks and never descends into folders or reads manifest contents.
+If the app lives in a subdirectory, point directly to it with `forgehand inspect ./apps/game`. The scan skips child symlinks and never descends into folders or reads manifest contents. For a worked monorepo example with root and per-app JSON output, see [Inspecting projects in a monorepo](docs/MONOREPO.md).
 
 <details>
 <summary>Supported project markers</summary>

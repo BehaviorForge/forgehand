@@ -41,12 +41,15 @@ def main():
         check(run(image, root, "--version").startswith("ForgeHand "), "Missing version")
         report = json.loads(run(image, root, "inspect", "--json"))
         check(report["markers"] == {"project.godot": "godot"}, report)
+        (root / "Demo.xcodeproj").mkdir()
+        context = json.loads(run(image, root, "context", "--platform", "ios", "--json"))
+        check(context["projects"] == ["Demo.xcodeproj"], context)
         error = json.loads(run(image, root, "inspect", "missing", "--json", status=1))
         check(error["error"] == "unreadable_directory", error)
         run(image, root, "unknown", status=2)
         check(json.loads(run(image, root, "doctor", "--json"))["os"] == "Linux",
               "Expected the container OS")
-    print("Docker smoke tests passed. All six containers were removed.")
+    print("Docker smoke tests passed. All seven containers were removed.")
 
 
 if __name__ == "__main__":

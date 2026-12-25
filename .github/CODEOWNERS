@@ -1,0 +1,17 @@
+# Protect the policy, workflows, local actions and test controller.
+/.github/CODEOWNERS  @dev3loperb
+/.github/workflows/  @dev3loperb
+/.github/actions/    @dev3loperb
+/ci/                 @dev3loperb
+
+# Python build configuration, source archives and Git export rules.
+/pyproject.toml      @dev3loperb
+/MANIFEST.in         @dev3loperb
+/setup.py            @dev3loperb
+/setup.cfg           @dev3loperb
+.gitattributes       @dev3loperb
+
+# Container build inputs and repository launchers.
+/Dockerfile          @dev3loperb
+/.dockerignore       @dev3loperb
+/scripts/            @dev3loperb

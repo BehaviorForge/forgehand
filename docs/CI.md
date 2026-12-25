@@ -1,15 +1,28 @@
 # GitHub review gate
 
-[Review](../.github/workflows/review.yml) runs for non-draft pull requests into main. A new head cancels the previous run. Every change needs an issue, a PR and a passing `ForgeHand / verified` status on its exact head.
+[PR tests](../.github/workflows/review.yml) queues checks for non-draft pull requests into main. A new head cancels the previous run. Every change needs an issue, a PR and a passing `ForgeHand / verified` status on its exact head.
 
 - An owner-authored PR from the same repository runs automatically in `owner-ci` when the owner triggered the event. Identity uses the numeric GitHub ID 8361624. A different sender still triggers the protected gate.
-- For other PRs, inspect the diff, approve the current head in GitHub and then approve the `code-review` environment deployment. The report job checks the owner's latest substantive review against that SHA. If the review came late, rerun the failed report job. Fork runs may need an additional Actions approval.
+- All other PRs wait for the owner in `code-review` before a runner starts. This includes forks and same-repository contributions from other authors. Rejecting admission skips the report job too.
+
+## Approve a contribution
+
+1. Inspect **Files changed** and compare the latest commit with the SHA in the run title. Check packaging, workflows, scripts and tests. Leave the run waiting or reject it if unsure.
+2. To authorize execution, open **Actions → PR tests** and select that run. Choose **Review deployments → code-review → Approve and deploy**. This only permits isolated CI. It publishes no builds. If GitHub also asks for fork workflow approval, review the workflow before granting it.
+3. To authorize merging, submit an approving PR review on that same commit. You can do this before allowing CI. If the report already failed for a missing review, rerun only the report job after reviewing. The required test and verified status still apply.
+4. A new push needs fresh approval. Never approve a stale run. If a branch policy rejects the deployment before review, check the environment configuration below.
+
+## Critical files
+
+GitHub uses [CODEOWNERS](../.github/CODEOWNERS) from the base branch to request review from `@dev3loperb` for changes to the policy, CI, packaging and container tooling. A PR that edits the policy is still evaluated against the current version on `main`.
+
+Enable **Require review from Code Owners** in the classic protection rule for `main`. Keep `dev3loperb` as the sole exception under **Allow specified actors to bypass required pull requests**. GitHub applies this exception to the person merging. The separate ruleset must still require the PR and checks for everyone. The report job independently requires the owner's review for external heads.
 
 ## Repository settings
 
 - Protect main including administrators. Require PRs, resolved conversations and the GitHub Actions status above. Branch protection requires one current review and approval of the last push. Only dev3loperb may bypass that review. A separate ruleset with no bypass requires a PR, the test job and the verified status even for the owner. The workflow checks approval on external contributions because a branch exception applies to the merger. Block force pushes and deletion.
 - Limit the pull_request_target event policy to .github/workflows/review.yml. Allow local actions only, restrict the default token to read, disable approving pull requests and require workflow approval for all external contributors. Keep repository and organization secrets, write access and self-hosted runners away from contributors. Same-repository writers can add workflows on other branches. Give untrusted contributors fork access only.
-- Create both environments before accepting PRs. Restrict both to protected branches. Configure code-review with the owner as required reviewer, prevent self-review and disable administrator bypass. Leave owner-ci without required reviewers. Neither environment should contain secrets. A missing environment can be auto-created without protection.
+- Create both environments before accepting PRs. For `code-review`, choose **Selected branches and tags** with exactly one branch rule, `main`. The pull_request_target workflow uses the trusted base branch. Never add contributor branches or wildcard patterns. Restrict `owner-ci` to protected branches. Configure code-review with the owner as required reviewer, and prevent self-review. Administrators can explicitly bypass environment approval for `code-review`. This does not satisfy the external PR review check. Leave owner-ci without required reviewers. Neither environment should contain secrets. A missing environment can be auto-created without protection.
 
 ## Trust boundary
 
